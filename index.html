@@ -145,19 +145,16 @@ details.done-list summary::-webkit-details-marker{display:none}
     <div class="f"><label for="iName">商品名称</label><input id="iName" maxlength="60" placeholder="例：雪花秀精华 60ml"></div>
     <div class="r2">
       <div class="f"><label for="iQty">数量</label><input id="iQty" class="num" inputmode="numeric" value="1"></div>
-      <div class="f"><label for="iUnit">单价（韩元 ₩）</label><input id="iUnit" class="num" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="iUnit">单价（¥）</label><input id="iUnit" class="num dec" inputmode="decimal" placeholder="0"></div>
     </div>
     <div class="r2">
-      <div class="f"><label for="iExtra">其他费用（合计 ₩）</label><input id="iExtra" class="num" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="iRate">汇率（1元 = ?₩）</label><input id="iRate" class="num dec" inputmode="decimal"></div>
+      <div class="f"><label for="iExtra">其他费用（合计 ¥）</label><input id="iExtra" class="num dec" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label for="iDate">购买日期</label><input id="iDate" type="date"></div>
     </div>
     <div class="calc" id="iCalc"></div>
     <div class="f"><label for="iShop">购买地点</label><input id="iShop" maxlength="30" placeholder="例：Olive Young 明洞店">
       <div class="tags" id="iShops"></div></div>
-    <div class="r2">
-      <div class="f"><label for="iDate">购买日期</label><input id="iDate" type="date"></div>
-      <div class="f"><label for="iMemo">备注</label><input id="iMemo" maxlength="60" placeholder="选填"></div>
-    </div>
+    <div class="f"><label for="iMemo">备注</label><input id="iMemo" maxlength="60" placeholder="选填"></div>
     <div class="btns"><button type="button" class="del" id="iDel">删除</button><button type="button" class="cancel" data-close>取消</button><button type="submit" class="save">保存</button></div>
   </form>
 </div>
@@ -191,12 +188,7 @@ details.done-list summary::-webkit-details-marker{display:none}
   <form class="modal" id="cForm" autocomplete="off">
     <h3 id="cTitle">费用</h3>
     <div class="f"><label>类别</label><div class="tags" id="cCats" style="margin-top:0"></div></div>
-    <div class="r2">
-      <div class="f"><label for="cAmt">金额</label><input id="cAmt" class="num dec" inputmode="decimal" placeholder="0"></div>
-      <div class="f"><label>币种</label><div class="mseg" id="cCur"><button type="button" data-c="krw" class="on">₩ 韩元</button><button type="button" data-c="cny">¥ 人民币</button></div></div>
-    </div>
-    <div class="f" id="cRateRow"><label for="cRate">汇率（1元 = ?₩）</label><input id="cRate" class="num dec" inputmode="decimal"></div>
-    <div class="calc" id="cCalc"></div>
+    <div class="f"><label for="cAmt">金额（¥）</label><input id="cAmt" class="num dec" inputmode="decimal" placeholder="0"></div>
     <div class="r2">
       <div class="f"><label for="cDate">日期</label><input id="cDate" type="date"></div>
       <div class="f"><label for="cMemo">备注</label><input id="cMemo" maxlength="60" placeholder="例：仁川→上海"></div>
@@ -207,7 +199,6 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <div class="back" id="menuModal" style="align-items:center">
   <div class="modal menu">
-    <button id="rateBtn">💱 默认汇率</button>
     <button id="csvBtn">📄 导出表格 (CSV)</button>
     <button id="logoutBtn">退出登录</button>
     <button data-close style="text-align:center">关闭</button>
@@ -250,14 +241,12 @@ const parse = s => { const [y,m,d]=String(s).split("-").map(Number); return new 
 const md = s => { const d=parse(s); return (d.getMonth()+1)+"/"+d.getDate(); };
 const yuan = n => { const v=Math.round(n*100)/100; return (v<0?"-":"")+"¥"+Math.abs(v).toLocaleString("zh-CN",{maximumFractionDigits:Math.abs(v)>=1000?0:Math.abs(v)>=100?1:2}); };
 const yshort = n => { const a=Math.abs(n); return (n<0?"-":"")+"¥"+(a>=10000? (Math.round(a/1000)/10)+"万" : Math.round(a).toLocaleString("zh-CN")); };
-const won = n => "₩"+Math.round(n).toLocaleString("ko-KR");
 const sign = n => (n>0?"+":"");
 const numOf = el => Number(String(el.value||"").replace(/[^\d.]/g,""))||0;
 const jp = s => { try{ return JSON.parse(s||"{}")||{}; }catch(e){ return {}; } };
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const lsGet = (k,d) => { try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } };
 const lsSet = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
-const defRate = () => Number(lsGet("dg-rate","200"))||200;
 function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
 function setStatus(m){ $("status").textContent=m||""; }
 
@@ -266,12 +255,14 @@ const S = { recs:[], cur:null, tab:lsGet("dg-tab","stock"), q:"", unpaidOnly:fal
 let KEY = lsGet("dg-key",""), pending=0, loading=false, lastLoad=0;
 
 /* ===== 计算 ===== */
-function itemOf(r){ const j=jp(r.note); const qty=Math.max(1,Number(j.qty)||1), unit=Number(j.unit)||0, extra=Number(j.extra)||0, rate=Number(j.rate)||defRate();
-  const totalW=unit*qty+extra; return {id:r.id, name:r.title, date:r.date, shop:r.place||"", qty, unit, extra, rate, memo:j.memo||"", totalW, total:totalW/rate, cost:totalW/rate/qty}; }
+function itemOf(r){ const j=jp(r.note); const qty=Math.max(1,Number(j.qty)||1);
+  // 旧数据（韩元+汇率）自动换算成人民币
+  const k = j.price!=null ? 1 : (Number(j.rate)||200), unit=(j.price!=null?Number(j.price):Number(j.unit))/k||0, extra=(Number(j.extra)||0)/k;
+  const total=unit*qty+extra; return {id:r.id, name:r.title, date:r.date, shop:r.place||"", qty, unit, extra, memo:j.memo||"", total, cost:total/qty}; }
 function saleOf(r){ const j=jp(r.note); return {id:r.id, item:r.place, name:r.title, date:r.date, qty:Math.max(1,Number(j.qty)||1), price:Number(j.price)||0,
   buyer:j.buyer||"", ch:j.ch||"", paid:j.paid!==false, memo:j.memo||""}; }
-function costOf(r){ const j=jp(r.note); const amt=Number(j.amt)||0, cur=j.cur==="cny"?"cny":"krw", rate=Number(j.rate)||defRate();
-  return {id:r.id, cat:r.title, date:r.date, amt, cur, rate, memo:j.memo||"", cny: cur==="cny"?amt:amt/rate}; }
+function costOf(r){ const j=jp(r.note); const amt=Number(j.amt)||0;
+  return {id:r.id, cat:r.title, date:r.date, memo:j.memo||"", cny: j.cur==="krw" ? amt/(Number(j.rate)||200) : amt}; }
 function data(){
   const items=S.recs.filter(r=>r.type==="item").map(itemOf), sales=S.recs.filter(r=>r.type==="sale").map(saleOf), costs=S.recs.filter(r=>r.type==="cost").map(costOf);
   const byId=Object.fromEntries(items.map(i=>[i.id,i]));
@@ -290,7 +281,7 @@ function render(){
   const inM = x => x.date>=from && x.date<=to;
   const mS=sales.filter(inM).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0), mC=costs.filter(inM).sort((a,b)=>a.date<b.date?1:-1), mI=items.filter(inM);
   const rev=mS.reduce((a,s)=>a+s.price,0), gross=mS.reduce((a,s)=>a+s.profit,0), cost=mC.reduce((a,c)=>a+c.cny,0), net=gross-cost;
-  const buyY=mI.reduce((a,i)=>a+i.total,0), buyW=mI.reduce((a,i)=>a+i.totalW,0);
+  const buyY=mI.reduce((a,i)=>a+i.total,0), buyN=mI.reduce((a,i)=>a+i.qty,0);
   const stock=items.filter(i=>i.left>0), stockN=stock.reduce((a,i)=>a+i.left,0), stockV=stock.reduce((a,i)=>a+i.left*i.cost,0);
   const unpaid=sales.filter(s=>!s.paid), unpaidV=unpaid.reduce((a,s)=>a+s.price,0);
 
@@ -299,7 +290,7 @@ function render(){
     '<div class="sum">'+
       '<div class="s-rev"><span>销售额</span><b>'+yshort(rev)+'</b><small>'+mS.reduce((a,s)=>a+s.qty,0)+'件</small></div>'+
       '<div class="s-pro'+(net<0?' neg':'')+'"><span>净利润</span><b>'+sign(net)+yshort(net)+'</b><small>毛利 '+yshort(gross)+'</small></div>'+
-      '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+won(buyW)+'</small></div>'+
+      '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+buyN+'件</small></div>'+
     '</div>'+
     (cost ? '<div class="formula">毛利 <b>'+yuan(gross)+'</b> − 费用 <b>'+yuan(cost)+'</b> = 净利润 <b class="'+(net<0?'neg':'pos')+'">'+yuan(net)+'</b></div>' : '')+
     '<div class="stockline"><button class="pill" data-tab="stock">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></button>'+
@@ -339,7 +330,7 @@ function render(){
     h += '<section class="card"><div class="h">💸 本月费用 <small>'+mC.length+'笔 · '+yuan(cost)+'</small></div>'+
       (mC.length ? mC.map(c=>'<button class="row" data-cost="'+esc(c.id)+'"><span class="e">'+(CICON[c.cat]||"🧾")+'</span><span class="mm"><span class="t">'+esc(c.cat)+'</span>'+
           '<span class="s">'+md(c.date)+(c.memo?' · '+esc(c.memo):'')+'</span></span>'+
-          '<span class="amt"><b>'+yuan(c.cny)+'</b>'+(c.cur==="krw"?'<small style="color:var(--sub)">'+won(c.amt)+'</small>':'')+'</span></button>').join("")
+          '<span class="amt"><b>'+yuan(c.cny)+'</b></span></button>').join("")
         : '<div class="empty"><b>💸</b>机票、住宿、运费等记在这里，<br>会从利润里扣除</div>')+
     '</section>';
   }
@@ -425,25 +416,25 @@ const syncCh = tagRow("sChs", CHANNELS, "sCh");
 /* ===== 进货 ===== */
 let iEdit=null;
 function iCalc(){
-  const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), x=numOf($("iExtra")), r=numOf($("iRate"))||defRate(), tw=u*q+x;
-  $("iCalc").innerHTML = u ? '合计 <b>'+won(tw)+'</b> ≈ <b>'+yuan(tw/r)+'</b> · 每件成本 <b>'+yuan(tw/r/q)+'</b>' : '';
+  const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), x=numOf($("iExtra")), t=u*q+x;
+  $("iCalc").innerHTML = u ? '合计 <b>'+yuan(t)+'</b>'+(q>1||x?' · 每件成本 <b>'+yuan(t/q)+'</b>':'') : '';
 }
 function openItem(id){
   const r=id?S.recs.find(x=>x.id===id):null, i=r?itemOf(r):null; iEdit=r;
   $("iTitle").textContent = i?"修改商品":"进货";
   $("iName").value=i?i.name:""; $("iQty").value=i?i.qty:"1";
-  $("iUnit").value=i?Math.round(i.unit).toLocaleString("ko-KR"):""; $("iExtra").value=i&&i.extra?Math.round(i.extra).toLocaleString("ko-KR"):"";
-  $("iRate").value=i?i.rate:defRate(); $("iShop").value=i?i.shop:lsGet("dg-shop",""); $("iDate").value=i?i.date:today(); $("iMemo").value=i?i.memo:"";
+  $("iUnit").value=i?Math.round(i.unit*100)/100:""; $("iExtra").value=i&&i.extra?Math.round(i.extra*100)/100:"";
+  $("iShop").value=i?i.shop:lsGet("dg-shop",""); $("iDate").value=i?i.date:today(); $("iMemo").value=i?i.memo:"";
   syncShop(); resetDel($("iDel"), !!r); iCalc(); $("iModal").classList.add("show"); if(!r) setTimeout(()=>$("iName").focus(),60);
 }
 $("iForm").addEventListener("submit", e=>{
   e.preventDefault();
   const name=$("iName").value.trim(); if(!name){ $("iName").focus(); return; }
   const unit=numOf($("iUnit")); if(!unit){ $("iUnit").focus(); return; }
-  const qty=Math.max(1,Math.round(numOf($("iQty")))), rate=numOf($("iRate"))||defRate(), shop=$("iShop").value.trim();
+  const qty=Math.max(1,Math.round(numOf($("iQty")))), shop=$("iShop").value.trim();
   if(iEdit){ const sold=data().byId[iEdit.id].sold; if(qty<sold){ toast("已经卖出 "+sold+" 件，数量不能少于 "+sold); return; } }
-  lsSet("dg-rate",String(rate)); if(shop) lsSet("dg-shop",shop);
-  const doc=mk("item", iEdit, name, $("iDate").value, shop, {qty, unit, extra:numOf($("iExtra")), rate, memo:$("iMemo").value.trim()});
+  if(shop) lsSet("dg-shop",shop);
+  const doc=mk("item", iEdit, name, $("iDate").value, shop, {qty, price:unit, extra:numOf($("iExtra")), memo:$("iMemo").value.trim()});
   close("iModal"); save(doc, iEdit?"已修改":"进货已记录 📦");
 });
 $("iDel").addEventListener("click", ()=>{
@@ -494,43 +485,33 @@ function togglePaid(id){
 }
 
 /* ===== 费用 ===== */
-let cEdit=null, cCat="机票", cCny=false;
+let cEdit=null, cCat="机票";
 function drawCats(){ $("cCats").innerHTML = CCATS.map(([e,n])=>'<button type="button" data-n="'+n+'"'+(n===cCat?' class="on"':'')+'>'+e+' '+n+'</button>').join(""); }
 $("cCats").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ cCat=b.dataset.n; drawCats(); } });
-function setCur(cny){ cCny=cny; [...$("cCur").children].forEach(b=>b.classList.toggle("on",(b.dataset.c==="cny")===cny)); $("cRateRow").style.display=cny?"none":""; cCalc(); }
-$("cCur").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setCur(b.dataset.c==="cny"); });
-function cCalc(){ const a=numOf($("cAmt")), r=numOf($("cRate"))||defRate(); $("cCalc").innerHTML = a&&!cCny ? '≈ <b>'+yuan(a/r)+'</b>' : ''; }
-$("cAmt").addEventListener("input", ()=>{ if(!cCny) fmtNum($("cAmt")); cCalc(); });
 function openCost(id){
   const r=id?S.recs.find(x=>x.id===id):null, c=r?costOf(r):null; cEdit=r;
   $("cTitle").textContent = c?"修改费用":"💸 费用";
   cCat=c?c.cat:"机票"; drawCats();
-  $("cRate").value=c?c.rate:defRate(); setCur(c?c.cur==="cny":lsGet("dg-ccur","krw")==="cny");
-  $("cAmt").value=c?(c.cur==="krw"?Math.round(c.amt).toLocaleString("ko-KR"):c.amt):""; $("cDate").value=c?c.date:today(); $("cMemo").value=c?c.memo:"";
-  resetDel($("cDel"), !!r); cCalc(); $("cModal").classList.add("show");
+  $("cAmt").value=c?Math.round(c.cny*100)/100:""; $("cDate").value=c?c.date:today(); $("cMemo").value=c?c.memo:"";
+  resetDel($("cDel"), !!r); $("cModal").classList.add("show");
 }
 $("cForm").addEventListener("submit", e=>{
   e.preventDefault();
   const amt=numOf($("cAmt")); if(!amt){ $("cAmt").focus(); return; }
-  const rate=numOf($("cRate"))||defRate(); lsSet("dg-ccur",cCny?"cny":"krw"); if(!cCny) lsSet("dg-rate",String(rate));
-  const doc=mk("cost", cEdit, cCat, $("cDate").value, "", {amt, cur:cCny?"cny":"krw", rate, memo:$("cMemo").value.trim()});
+  const doc=mk("cost", cEdit, cCat, $("cDate").value, "", {amt, memo:$("cMemo").value.trim()});
   close("cModal"); save(doc, cEdit?"已修改":"费用已记录");
 });
 $("cDel").addEventListener("click", ()=>{ if(!cEdit || !armDel($("cDel"))) return; close("cModal"); remove([cEdit.id],"已删除"); });
-function calcAll(){ iCalc(); sCalc(); cCalc(); }
+function calcAll(){ iCalc(); sCalc(); }
 
 /* ===== 菜单 ===== */
 $("menuBtn").addEventListener("click", ()=>{ $("logoutBtn").style.display=DEMO?"none":""; $("menuModal").classList.add("show"); });
-$("rateBtn").addEventListener("click", ()=>{
-  const v=prompt("默认汇率：1元 = ? 韩元", defRate()); if(v==null) return;
-  const n=Number(String(v).replace(/[^\d.]/g,"")); if(n>0){ lsSet("dg-rate",String(n)); toast("默认汇率：1元 = "+n+"₩"); close("menuModal"); }
-});
 $("csvBtn").addEventListener("click", ()=>{
   const {items, sales, costs}=data(), q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const L=[["类型","日期","名称","数量","金额(¥)","成本(¥)","利润(¥)","韩元(₩)","地点/渠道","买家","收款","备注"].map(q).join(",")];
-  items.forEach(i=>L.push(["进货",i.date,i.name,i.qty,"",i.total.toFixed(2),"",Math.round(i.totalW),i.shop,"","",i.memo].map(q).join(",")));
-  sales.forEach(s=>L.push(["卖出",s.date,s.name,s.qty,s.price,s.cost.toFixed(2),s.profit.toFixed(2),"",s.ch,s.buyer,s.paid?"已收":"未收",s.memo].map(q).join(",")));
-  costs.forEach(c=>L.push(["费用",c.date,c.cat,"",c.cny.toFixed(2),"","",c.cur==="krw"?Math.round(c.amt):"","","","",c.memo].map(q).join(",")));
+  const L=[["类型","日期","名称","数量","金额(¥)","成本(¥)","利润(¥)","地点/渠道","买家","收款","备注"].map(q).join(",")];
+  items.forEach(i=>L.push(["进货",i.date,i.name,i.qty,"",i.total.toFixed(2),"",i.shop,"","",i.memo].map(q).join(",")));
+  sales.forEach(s=>L.push(["卖出",s.date,s.name,s.qty,s.price,s.cost.toFixed(2),s.profit.toFixed(2),s.ch,s.buyer,s.paid?"已收":"未收",s.memo].map(q).join(",")));
+  costs.forEach(c=>L.push(["费用",c.date,c.cat,"",c.cny.toFixed(2),"","","","","",c.memo].map(q).join(",")));
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download="王大胆买手-"+today()+".csv"; a.click();
   close("menuModal");
 });
@@ -551,14 +532,14 @@ $("loginForm").addEventListener("submit", async e=>{
 /* ===== 演示数据 ===== */
 function demoData(){
   const t=parse(today()), D=n=>dsOf(new Date(t.getFullYear(),t.getMonth(),t.getDate()-n)), out=[];
-  const it=(n,name,qty,unit,shop,extra)=>{ const r=mk("item",null,name,D(n),shop,{qty,unit,extra:extra||0,rate:200,memo:""}); r.id="i"+out.length; out.push(r); return r.id; };
+  const it=(n,name,qty,unit,shop,extra)=>{ const r=mk("item",null,name,D(n),shop,{qty,price:unit,extra:extra||0,memo:""}); r.id="i"+out.length; out.push(r); return r.id; };
   const sa=(n,id,qty,price,buyer,ch,paid)=>{ const i=out.find(x=>x.id===id); const r=mk("sale",null,i.title,D(n),id,{qty,price,buyer,ch,paid,memo:""}); r.id="s"+out.length; out.push(r); };
-  const co=(n,cat,amt,cur,memo)=>{ const r=mk("cost",null,cat,D(n),"",{amt,cur,rate:200,memo}); r.id="c"+out.length; out.push(r); };
-  const a=it(40,"雪花秀 润燥精华 60ml",6,98000,"免税店"), b=it(40,"Medicube 胶原蛋白面霜",10,23000,"Olive Young"), c=it(39,"Anua 魚腥草 爽肤水 250ml",12,16500,"Olive Young");
-  const d=it(5,"Torriden 玻尿酸精华",15,13900,"Olive Young",30000), e=it(5,"Dr.G 防晒霜 50ml",20,9900,"Olive Young"), f=it(4,"Daiso 化妆刷套装",10,5000,"Daiso 大创"), g=it(4,"Mediheal 面膜 10片装",15,7500,"Coupang");
-  co(41,"机票",320000,"krw","上海→仁川 往返"); co(38,"行李超重",80000,"krw","");
+  const co=(n,cat,amt,cur,memo)=>{ const r=mk("cost",null,cat,D(n),"",{amt,memo}); r.id="c"+out.length; out.push(r); };
+  const a=it(40,"雪花秀 润燥精华 60ml",6,490,"免税店"), b=it(40,"Medicube 胶原蛋白面霜",10,115,"Olive Young"), c=it(39,"Anua 魚腥草 爽肤水 250ml",12,82.5,"Olive Young");
+  const d=it(5,"Torriden 玻尿酸精华",15,69.5,"Olive Young",150), e=it(5,"Dr.G 防晒霜 50ml",20,49.5,"Olive Young"), f=it(4,"Daiso 化妆刷套装",10,25,"Daiso 大创"), g=it(4,"Mediheal 面膜 10片装",15,37.5,"Coupang");
+  co(41,"机票",1600,"cny","上海→仁川 往返"); co(38,"行李超重",400,"cny","");
   sa(35,a,2,1180,"小王","微信",true); sa(33,b,4,620,"","小红书",true); sa(30,c,5,450,"李姐","微信",true); sa(28,a,1,600,"阿美","朋友",true); sa(25,b,3,480,"","闲鱼",true);
-  co(5,"机票",290000,"krw","上海→仁川 往返"); co(4,"住宿",180000,"krw","明洞 3晚"); co(2,"快递运费",65,"cny","顺丰");
+  co(5,"机票",1450,"cny","上海→仁川 往返"); co(4,"住宿",900,"cny","明洞 3晚"); co(2,"快递运费",65,"cny","顺丰");
   sa(3,d,5,550,"李姐","微信",true); sa(3,e,6,330,"","小红书",true); sa(2,g,4,230,"小王","微信",false); sa(1,a,2,1200,"阿美","微信",false); sa(1,f,3,150,"","闲鱼",true); sa(0,c,4,380,"","小红书",true);
   return out;
 }
