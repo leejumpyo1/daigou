@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>代购账本</title>
+<title>王大胆买手</title>
 <meta name="theme-color" content="#F2F4F6">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="代购账本">
+<meta name="apple-mobile-web-app-title" content="王大胆买手">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -116,6 +116,13 @@ details.done-list summary::-webkit-details-marker{display:none}
 .menu{border-radius:24px!important;max-width:360px;display:flex;flex-direction:column;gap:.45rem;margin:auto 1rem}
 .menu button{border:0;background:var(--bg);border-radius:14px;padding:.9rem;font-weight:700;font-size:1rem;text-align:left}
 .menu .ver{font-size:.75rem;color:var(--faint);text-align:center;margin-top:.3rem}
+.logo{width:2rem;height:2rem;border-radius:9px;vertical-align:middle;margin-right:.45rem;margin-top:-3px}
+.loader{position:fixed;inset:0;z-index:70;background:rgba(242,244,246,.88);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:.6rem}
+.loader.show{display:flex}
+.loader img{width:min(62vw,260px);height:auto;animation:bob 1.2s ease-in-out infinite}
+.loader div{font-weight:800;color:var(--sub);font-size:.95rem}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.loader img{animation:none}}
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
@@ -124,7 +131,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 <body>
 
 <header class="top"><div class="top-in">
-  <div class="brand">🛍️ 代购账本<small id="demoTag" hidden>演示</small></div>
+  <div class="brand"><img src="icon-180.png" alt="" class="logo">王大胆买手<small id="demoTag" hidden>演示</small></div>
   <button class="iconbtn" id="menuBtn" aria-label="菜单">⋯</button>
 </div></header>
 <div class="status" id="status"></div>
@@ -210,8 +217,8 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <div class="back" id="login" style="align-items:center">
   <form class="modal" id="loginForm" style="border-radius:24px;max-width:400px;text-align:center;margin:1rem">
-    <div style="font-size:2.6rem">🛍️</div>
-    <h3 style="margin-bottom:.3rem">代购账本</h3>
+    <img src="icon-180.png" alt="" style="width:84px;height:84px;border-radius:22px">
+    <h3 style="margin:.4rem 0 .3rem">王大胆买手</h3>
     <p style="color:var(--sub);margin:0 0 1.1rem">请输入密码</p>
     <div class="f"><input id="iKey" type="password" style="text-align:center;font-weight:700" autocomplete="current-password"></div>
     <div id="loginErr" style="color:var(--red);min-height:1.4rem;font-size:.92rem"></div>
@@ -219,6 +226,7 @@ details.done-list summary::-webkit-details-marker{display:none}
   </form>
 </div>
 
+<div class="loader" id="loader"><img src="loading.png" alt=""><div>正在更新…</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -364,15 +372,17 @@ async function api(method, payload){
 const cache = () => lsSet(DEMO?"dg-demo":"dg-cache", JSON.stringify(S.recs));
 async function load(silent){
   if(DEMO || loading || !KEY) return;
-  loading=true;
+  loading=true; if(!silent) showLoader(true);
   try{
     const r=await api("GET");
     if(r && r.ok){ if(pending===0){ S.recs=r.records||[]; cache(); render(); } lastLoad=Date.now(); setStatus(""); }
     else if(r && r.error==="auth") showLogin("密码不对");
     else if(!silent) setStatus("加载失败，请稍后再试");
   }catch(e){ if(!silent||!lastLoad) setStatus(S.recs.length?"现在离线，显示的是上次保存的数据。":"请检查网络连接"); }
-  finally{ loading=false; }
+  finally{ loading=false; if(!silent) showLoader(false); }
 }
+let loaderAt=0;
+function showLoader(on){ const L=$("loader"); if(on){ loaderAt=Date.now(); L.classList.add("show"); } else setTimeout(()=>L.classList.remove("show"), Math.max(0,700-(Date.now()-loaderAt))); }
 async function save(doc, msg){
   const before=S.recs.slice(), i=S.recs.findIndex(x=>x.id===doc.id);
   if(i>=0) S.recs[i]=doc; else S.recs.push(doc);
@@ -521,7 +531,7 @@ $("csvBtn").addEventListener("click", ()=>{
   items.forEach(i=>L.push(["进货",i.date,i.name,i.qty,"",i.total.toFixed(2),"",Math.round(i.totalW),i.shop,"","",i.memo].map(q).join(",")));
   sales.forEach(s=>L.push(["卖出",s.date,s.name,s.qty,s.price,s.cost.toFixed(2),s.profit.toFixed(2),"",s.ch,s.buyer,s.paid?"已收":"未收",s.memo].map(q).join(",")));
   costs.forEach(c=>L.push(["费用",c.date,c.cat,"",c.cny.toFixed(2),"","",c.cur==="krw"?Math.round(c.amt):"","","","",c.memo].map(q).join(",")));
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download="代购账本-"+today()+".csv"; a.click();
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download="王大胆买手-"+today()+".csv"; a.click();
   close("menuModal");
 });
 $("logoutBtn").addEventListener("click", ()=>{ KEY=""; lsSet("dg-key",""); lsSet("dg-cache","[]"); S.recs=[]; close("menuModal"); render(); showLogin(""); });
@@ -530,11 +540,12 @@ $("logoutBtn").addEventListener("click", ()=>{ KEY=""; lsSet("dg-key",""); lsSet
 function showLogin(err){ $("loginErr").textContent=err||""; $("login").classList.add("show"); setTimeout(()=>$("iKey").focus(),60); }
 $("loginForm").addEventListener("submit", async e=>{
   e.preventDefault(); const k=$("iKey").value.trim(); if(!k) return;
-  KEY=k; $("loginErr").textContent="正在连接…";
+  KEY=k; $("loginErr").textContent="正在连接…"; showLoader(true);
   try{ const r=await api("GET");
     if(r && r.ok){ lsSet("dg-key",k); S.recs=r.records||[]; cache(); $("login").classList.remove("show"); render(); lastLoad=Date.now(); }
     else { KEY=""; $("loginErr").textContent = r&&r.error==="auth" ? "密码不对" : "服务器出错了"; }
   }catch(err){ KEY=""; $("loginErr").textContent="连接失败，请检查网络"; }
+  finally{ showLoader(false); }
 });
 
 /* ===== 演示数据 ===== */
@@ -554,7 +565,7 @@ function demoData(){
 
 /* ===== 启动 ===== */
 if(DEMO){
-  $("demoTag").hidden=false;
+  $("demoTag").hidden=false; showLoader(true); showLoader(false);
   try{ S.recs=JSON.parse(lsGet("dg-demo","null"))||demoData(); }catch(e){ S.recs=demoData(); }
   render();
 } else {

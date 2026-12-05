@@ -1,5 +1,5 @@
 /**
- * 代购账本 — Google 表格后端 (Apps Script)
+ * 王大胆买手 — Google 表格后端 (Apps Script)
  *
  * 1) 把下面的 PASSWORD 改成你的密码
  * 2) 运行一次 setup（授权）
