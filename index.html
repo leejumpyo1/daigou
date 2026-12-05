@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>代购账本</title>
+<meta name="theme-color" content="#F2F4F6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="代购账本">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#F2F4F6; --card:#fff; --ink:#191F28; --sub:#6B7684; --faint:#B0B8C1; --line:#E5E8EB;
+  --or:#FF6F0F; --or-bg:#FFF1E6; --blue:#3182F6; --red:#F04452; --red-bg:#FFEEF0; --green:#12B886; --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:rgba(242,244,246,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:.5rem;padding:.7rem 1rem;padding-top:max(.7rem,env(safe-area-inset-top))}
+.brand{font-weight:800;font-size:1.15rem;flex:1}
+.brand small{font-size:.75rem;font-weight:700;color:var(--or);background:var(--or-bg);border-radius:999px;padding:.1rem .5rem;margin-left:.3rem;vertical-align:2px}
+.iconbtn{border:0;background:#fff;border-radius:12px;width:2.4rem;height:2.4rem;font-size:1.15rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.wrap{max-width:640px;margin:0 auto;padding:.9rem 1rem 3rem;display:flex;flex-direction:column;gap:.8rem}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.04);padding:1rem}
+.status{max-width:640px;margin:.6rem auto 0;padding:0 1rem;font-size:.88rem;color:var(--sub);text-align:center}
+.status:empty{display:none}
+
+.nav{display:flex;align-items:center}
+.nav button{border:0;background:var(--bg);width:2.2rem;height:2.2rem;border-radius:11px;font-size:1.2rem;font-weight:700}
+.nav button:disabled{opacity:.3}
+.nav .ttl{flex:1;text-align:center;font-weight:800;font-size:1.1rem}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-top:.8rem}
+.sum div{border-radius:14px;padding:.6rem .65rem}
+.sum span{display:block;font-size:.78rem;font-weight:700;margin-bottom:.15rem}
+.sum b{font-size:1.05rem;white-space:nowrap}
+.sum small{display:block;font-size:.7rem;color:var(--sub);white-space:nowrap;margin-top:.05rem}
+.s-rev{background:var(--or-bg)} .s-rev span,.s-rev b{color:var(--or)}
+.s-pro{background:#E6F8F1} .s-pro span,.s-pro b{color:var(--green)}
+.s-pro.neg{background:var(--red-bg)} .s-pro.neg span,.s-pro.neg b{color:var(--red)}
+.s-buy{background:#F2F4F6} .s-buy span{color:var(--sub)}
+.formula{margin-top:.6rem;font-size:.8rem;color:var(--sub);text-align:center}
+.formula b{color:var(--ink)}
+.stockline{margin-top:.5rem;display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center}
+.pill{border:0;border-radius:999px;padding:.3rem .7rem;font-size:.82rem;font-weight:700;background:var(--bg);color:var(--sub)}
+.pill b{color:var(--ink)}
+.pill.warn{background:var(--red-bg);color:var(--red)} .pill.warn b{color:var(--red)}
+
+.adds{display:grid;grid-template-columns:1fr 1fr .8fr;gap:.5rem}
+.adds button{border:0;border-radius:16px;padding:.95rem .4rem;font-size:1.05rem;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.a-buy{background:#191F28;color:#fff} .a-sell{background:var(--or);color:#fff} .a-cost{background:#fff;color:var(--ink)}
+
+.seg{display:flex;background:#E5E8EB;border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;padding:.5rem .4rem;border-radius:10px;font-size:.95rem;font-weight:700;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg button em{font-style:normal;font-size:.78rem;color:var(--faint);margin-left:.2rem}
+
+.h{font-weight:800;font-size:1rem;margin:0 0 .6rem;display:flex;align-items:center;gap:.4rem}
+.h small{margin-left:auto;font-size:.8rem;color:var(--sub);font-weight:500}
+.search{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:.6rem .8rem;background:#FAFBFC;outline:none;margin-bottom:.6rem;font-size:16px}
+.item{display:flex;align-items:center;gap:.6rem;border:1.5px solid var(--line);border-left:5px solid var(--or);border-radius:14px;padding:.7rem .8rem;margin-bottom:.5rem;background:#fff}
+.item.done{border-left-color:var(--faint);background:#FAFBFC}
+.item .b{flex:1;min-width:0;cursor:pointer}
+.item .n{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.item .m{font-size:.8rem;color:var(--sub);margin-top:.15rem}
+.item .left{color:var(--or)}
+.sellbtn{flex:none;border:0;background:var(--or-bg);color:var(--or);font-weight:800;border-radius:10px;padding:.5rem .75rem;font-size:.9rem}
+details.done-list summary{cursor:pointer;color:var(--sub);font-weight:700;font-size:.9rem;padding:.4rem 0;list-style:none}
+details.done-list summary::-webkit-details-marker{display:none}
+.row{display:flex;align-items:center;gap:.6rem;padding:.6rem 0;border:0;border-bottom:1px solid #F2F4F6;background:none;width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.row .e{width:2.2rem;height:2.2rem;border-radius:11px;background:var(--bg);display:grid;place-items:center;flex:none;font-size:1.05rem}
+.row .mm{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer}
+.row .t{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:.76rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;cursor:pointer}
+.amt b{font-size:.98rem}
+.amt small{font-size:.75rem;font-weight:700}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.paid{border:0;border-radius:999px;padding:.15rem .5rem;font-size:.72rem;font-weight:800;margin-top:.15rem}
+.paid.no{background:var(--red-bg);color:var(--red)} .paid.yes{background:#E6F8F1;color:var(--green)}
+.filters{display:flex;gap:.35rem;margin-bottom:.4rem}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.25rem .75rem;font-size:.85rem;font-weight:700;color:var(--sub)}
+.chip.on{border-color:var(--ink);color:var(--ink)}
+.empty{text-align:center;color:var(--sub);padding:1.4rem 1rem;font-size:.95rem;border:2px dashed var(--line);border-radius:16px}
+.empty b{display:block;font-size:1.8rem;margin-bottom:.2rem}
+
+.back{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.back.show{display:flex}
+.modal{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:1.2rem 1.2rem calc(1.3rem + env(safe-area-inset-bottom))}
+.modal h3{margin:0 0 .9rem;font-size:1.2rem;font-weight:800}
+.f{margin-bottom:.85rem;min-width:0}
+.f label{display:block;font-size:.85rem;font-weight:700;color:var(--sub);margin-bottom:.3rem}
+.f input,.f select,.f textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:#FAFBFC;outline:none;font-size:16px}
+.f input:focus,.f select:focus{border-color:var(--or);background:#fff}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.tags{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.4rem}
+.tags button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.25rem .65rem;font-size:.82rem;font-weight:700;color:var(--sub)}
+.tags button.on{border-color:var(--or);color:var(--or);background:var(--or-bg)}
+.calc{min-height:1.3rem;font-size:.88rem;color:var(--sub);margin:-.3rem 0 .7rem;text-align:right}
+.calc b{color:var(--ink)} .calc b.pos{color:var(--green)} .calc b.neg{color:var(--red)}
+.mseg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
+.mseg button{flex:1;border:0;background:transparent;padding:.55rem .3rem;border-radius:10px;font-weight:700;color:var(--sub);font-size:.95rem}
+.mseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mseg.paidseg button.on[data-v="0"]{color:var(--red)} .mseg.paidseg button.on[data-v="1"]{color:var(--green)}
+.btns{display:flex;gap:.5rem;margin-top:1rem}
+.btns button{border:0;border-radius:14px;padding:.9rem 1rem;font-weight:800;font-size:1.05rem}
+.save{flex:1;background:var(--or);color:#fff}
+.cancel{background:var(--bg)}
+.del{background:var(--red-bg);color:var(--red)} .del.arm{background:var(--red);color:#fff}
+.menu{border-radius:24px!important;max-width:360px;display:flex;flex-direction:column;gap:.45rem;margin:auto 1rem}
+.menu button{border:0;background:var(--bg);border-radius:14px;padding:.9rem;font-weight:700;font-size:1rem;text-align:left}
+.menu .ver{font-size:.75rem;color:var(--faint);text-align:center;margin-top:.3rem}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="top-in">
+  <div class="brand">🛍️ 代购账本<small id="demoTag" hidden>演示</small></div>
+  <button class="iconbtn" id="menuBtn" aria-label="菜单">⋯</button>
+</div></header>
+<div class="status" id="status"></div>
+
+<main class="wrap" id="wrap"></main>
+
+<!-- 进货 -->
+<div class="back" id="iModal">
+  <form class="modal" id="iForm" autocomplete="off">
+    <h3 id="iTitle">进货</h3>
+    <div class="f"><label for="iName">商品名称</label><input id="iName" maxlength="60" placeholder="例：雪花秀精华 60ml"></div>
+    <div class="r2">
+      <div class="f"><label for="iQty">数量</label><input id="iQty" class="num" inputmode="numeric" value="1"></div>
+      <div class="f"><label for="iUnit">单价（韩元 ₩）</label><input id="iUnit" class="num" inputmode="numeric" placeholder="0"></div>
+    </div>
+    <div class="r2">
+      <div class="f"><label for="iExtra">其他费用（合计 ₩）</label><input id="iExtra" class="num" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="iRate">汇率（1元 = ?₩）</label><input id="iRate" class="num dec" inputmode="decimal"></div>
+    </div>
+    <div class="calc" id="iCalc"></div>
+    <div class="f"><label for="iShop">购买地点</label><input id="iShop" maxlength="30" placeholder="例：Olive Young 明洞店">
+      <div class="tags" id="iShops"></div></div>
+    <div class="r2">
+      <div class="f"><label for="iDate">购买日期</label><input id="iDate" type="date"></div>
+      <div class="f"><label for="iMemo">备注</label><input id="iMemo" maxlength="60" placeholder="选填"></div>
+    </div>
+    <div class="btns"><button type="button" class="del" id="iDel">删除</button><button type="button" class="cancel" data-close>取消</button><button type="submit" class="save">保存</button></div>
+  </form>
+</div>
+
+<!-- 卖出 -->
+<div class="back" id="sModal">
+  <form class="modal" id="sForm" autocomplete="off">
+    <h3 id="sTitle">🧧 卖出</h3>
+    <div class="f"><label for="sItem">商品</label><select id="sItem"></select></div>
+    <div class="r2">
+      <div class="f"><label for="sPrice">售价（合计 ¥）</label><input id="sPrice" class="num dec" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label for="sQty">数量</label><input id="sQty" class="num" inputmode="numeric" value="1"></div>
+    </div>
+    <div class="calc" id="sCalc"></div>
+    <div class="r2">
+      <div class="f"><label for="sBuyer">买家</label><input id="sBuyer" maxlength="30" placeholder="选填"></div>
+      <div class="f"><label>收款</label><div class="mseg paidseg" id="sPaid"><button type="button" data-v="1" class="on">已收</button><button type="button" data-v="0">未收</button></div></div>
+    </div>
+    <div class="f"><label for="sCh">渠道</label><input id="sCh" maxlength="20" placeholder="例：微信">
+      <div class="tags" id="sChs"></div></div>
+    <div class="r2">
+      <div class="f"><label for="sDate">日期</label><input id="sDate" type="date"></div>
+      <div class="f"><label for="sMemo">备注</label><input id="sMemo" maxlength="60" placeholder="选填"></div>
+    </div>
+    <div class="btns"><button type="button" class="del" id="sDel">删除</button><button type="button" class="cancel" data-close>取消</button><button type="submit" class="save">保存</button></div>
+  </form>
+</div>
+
+<!-- 费用 -->
+<div class="back" id="cModal">
+  <form class="modal" id="cForm" autocomplete="off">
+    <h3 id="cTitle">费用</h3>
+    <div class="f"><label>类别</label><div class="tags" id="cCats" style="margin-top:0"></div></div>
+    <div class="r2">
+      <div class="f"><label for="cAmt">金额</label><input id="cAmt" class="num dec" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label>币种</label><div class="mseg" id="cCur"><button type="button" data-c="krw" class="on">₩ 韩元</button><button type="button" data-c="cny">¥ 人民币</button></div></div>
+    </div>
+    <div class="f" id="cRateRow"><label for="cRate">汇率（1元 = ?₩）</label><input id="cRate" class="num dec" inputmode="decimal"></div>
+    <div class="calc" id="cCalc"></div>
+    <div class="r2">
+      <div class="f"><label for="cDate">日期</label><input id="cDate" type="date"></div>
+      <div class="f"><label for="cMemo">备注</label><input id="cMemo" maxlength="60" placeholder="例：仁川→上海"></div>
+    </div>
+    <div class="btns"><button type="button" class="del" id="cDel">删除</button><button type="button" class="cancel" data-close>取消</button><button type="submit" class="save">保存</button></div>
+  </form>
+</div>
+
+<div class="back" id="menuModal" style="align-items:center">
+  <div class="modal menu">
+    <button id="rateBtn">💱 默认汇率</button>
+    <button id="csvBtn">📄 导出表格 (CSV)</button>
+    <button id="logoutBtn">退出登录</button>
+    <button data-close style="text-align:center">关闭</button>
+    <div class="ver">版本 2026.12.06</div>
+  </div>
+</div>
+
+<div class="back" id="login" style="align-items:center">
+  <form class="modal" id="loginForm" style="border-radius:24px;max-width:400px;text-align:center;margin:1rem">
+    <div style="font-size:2.6rem">🛍️</div>
+    <h3 style="margin-bottom:.3rem">代购账本</h3>
+    <p style="color:var(--sub);margin:0 0 1.1rem">请输入密码</p>
+    <div class="f"><input id="iKey" type="password" style="text-align:center;font-weight:700" autocomplete="current-password"></div>
+    <div id="loginErr" style="color:var(--red);min-height:1.4rem;font-size:.92rem"></div>
+    <div class="btns"><button type="submit" class="save">进入</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 设置 ===== */
+const API_URL = "PASTE_APPS_SCRIPT_URL_HERE";   // Apps Script 网页应用地址
+const DEMO = !/^https:\/\/script\.google\.com\//.test(API_URL);
+
+const SHOPS = ["Olive Young","Daiso 大创","免税店","Coupang","药妆店","百货商场","市场"];
+const CHANNELS = ["微信","小红书","闲鱼","淘宝","抖音","朋友"];
+const CCATS = [["✈️","机票"],["🏨","住宿"],["📦","快递运费"],["🧳","行李超重"],["🛃","关税"],["🚕","交通"],["🍜","餐饮"],["🧾","其他"]];
+const CICON = Object.fromEntries(CCATS.map(([e,n])=>[n,e]));
+
+/* ===== 工具 ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const ds = (y,m,d) => y+"-"+pad(m+1)+"-"+pad(d);
+const dsOf = d => ds(d.getFullYear(),d.getMonth(),d.getDate());
+const today = () => dsOf(new Date());
+const parse = s => { const [y,m,d]=String(s).split("-").map(Number); return new Date(y,m-1,d); };
+const md = s => { const d=parse(s); return (d.getMonth()+1)+"/"+d.getDate(); };
+const yuan = n => { const v=Math.round(n*100)/100; return (v<0?"-":"")+"¥"+Math.abs(v).toLocaleString("zh-CN",{maximumFractionDigits:Math.abs(v)>=1000?0:Math.abs(v)>=100?1:2}); };
+const yshort = n => { const a=Math.abs(n); return (n<0?"-":"")+"¥"+(a>=10000? (Math.round(a/1000)/10)+"万" : Math.round(a).toLocaleString("zh-CN")); };
+const won = n => "₩"+Math.round(n).toLocaleString("ko-KR");
+const sign = n => (n>0?"+":"");
+const numOf = el => Number(String(el.value||"").replace(/[^\d.]/g,""))||0;
+const jp = s => { try{ return JSON.parse(s||"{}")||{}; }catch(e){ return {}; } };
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const lsGet = (k,d) => { try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
+const defRate = () => Number(lsGet("dg-rate","200"))||200;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
+function setStatus(m){ $("status").textContent=m||""; }
+
+/* ===== 状态 ===== */
+const S = { recs:[], cur:null, tab:lsGet("dg-tab","stock"), q:"", unpaidOnly:false, showDone:false };
+let KEY = lsGet("dg-key",""), pending=0, loading=false, lastLoad=0;
+
+/* ===== 计算 ===== */
+function itemOf(r){ const j=jp(r.note); const qty=Math.max(1,Number(j.qty)||1), unit=Number(j.unit)||0, extra=Number(j.extra)||0, rate=Number(j.rate)||defRate();
+  const totalW=unit*qty+extra; return {id:r.id, name:r.title, date:r.date, shop:r.place||"", qty, unit, extra, rate, memo:j.memo||"", totalW, total:totalW/rate, cost:totalW/rate/qty}; }
+function saleOf(r){ const j=jp(r.note); return {id:r.id, item:r.place, name:r.title, date:r.date, qty:Math.max(1,Number(j.qty)||1), price:Number(j.price)||0,
+  buyer:j.buyer||"", ch:j.ch||"", paid:j.paid!==false, memo:j.memo||""}; }
+function costOf(r){ const j=jp(r.note); const amt=Number(j.amt)||0, cur=j.cur==="cny"?"cny":"krw", rate=Number(j.rate)||defRate();
+  return {id:r.id, cat:r.title, date:r.date, amt, cur, rate, memo:j.memo||"", cny: cur==="cny"?amt:amt/rate}; }
+function data(){
+  const items=S.recs.filter(r=>r.type==="item").map(itemOf), sales=S.recs.filter(r=>r.type==="sale").map(saleOf), costs=S.recs.filter(r=>r.type==="cost").map(costOf);
+  const byId=Object.fromEntries(items.map(i=>[i.id,i]));
+  items.forEach(i=>{ const L=sales.filter(s=>s.item===i.id); i.sold=L.reduce((a,s)=>a+s.qty,0); i.left=Math.max(0,i.qty-i.sold);
+    i.rev=L.reduce((a,s)=>a+s.price,0); i.profit=i.rev-i.sold*i.cost; i.last=L.map(s=>s.date).sort().pop()||""; });
+  sales.forEach(s=>{ const i=byId[s.item]; s.cost=i? s.qty*i.cost : 0; s.profit=s.price-s.cost; });
+  return {items, sales, costs, byId};
+}
+
+/* ===== 画面 ===== */
+const wrap = $("wrap");
+function render(){
+  const cur=S.cur||parse(today()), y=cur.getFullYear(), m=cur.getMonth();
+  const from=ds(y,m,1), to=dsOf(new Date(y,m+1,0)), t=today();
+  const {items, sales, costs} = data();
+  const inM = x => x.date>=from && x.date<=to;
+  const mS=sales.filter(inM).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0), mC=costs.filter(inM).sort((a,b)=>a.date<b.date?1:-1), mI=items.filter(inM);
+  const rev=mS.reduce((a,s)=>a+s.price,0), gross=mS.reduce((a,s)=>a+s.profit,0), cost=mC.reduce((a,c)=>a+c.cny,0), net=gross-cost;
+  const buyY=mI.reduce((a,i)=>a+i.total,0), buyW=mI.reduce((a,i)=>a+i.totalW,0);
+  const stock=items.filter(i=>i.left>0), stockN=stock.reduce((a,i)=>a+i.left,0), stockV=stock.reduce((a,i)=>a+i.left*i.cost,0);
+  const unpaid=sales.filter(s=>!s.paid), unpaidV=unpaid.reduce((a,s)=>a+s.price,0);
+
+  let h = '<section class="card">'+
+    '<div class="nav"><button data-nav="-1">‹</button><div class="ttl">'+y+'年'+(m+1)+'月</div><button data-nav="1"'+(to>=t?' disabled':'')+'>›</button></div>'+
+    '<div class="sum">'+
+      '<div class="s-rev"><span>销售额</span><b>'+yshort(rev)+'</b><small>'+mS.reduce((a,s)=>a+s.qty,0)+'件</small></div>'+
+      '<div class="s-pro'+(net<0?' neg':'')+'"><span>净利润</span><b>'+sign(net)+yshort(net)+'</b><small>毛利 '+yshort(gross)+'</small></div>'+
+      '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+won(buyW)+'</small></div>'+
+    '</div>'+
+    (cost ? '<div class="formula">毛利 <b>'+yuan(gross)+'</b> − 费用 <b>'+yuan(cost)+'</b> = 净利润 <b class="'+(net<0?'neg':'pos')+'">'+yuan(net)+'</b></div>' : '')+
+    '<div class="stockline"><button class="pill" data-tab="stock">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></button>'+
+      (unpaid.length ? '<button class="pill warn" data-unpaid="1">💸 未收款 <b>'+yuan(unpaidV)+'</b> · '+unpaid.length+'笔</button>' : '')+'</div>'+
+  '</section>'+
+  '<div class="adds"><button class="a-buy" data-add="item">＋ 进货</button><button class="a-sell" data-add="sale">🧧 卖出</button><button class="a-cost" data-add="cost">💸 费用</button></div>'+
+  '<div class="seg" id="tabs">'+
+    '<button data-tab="stock"'+(S.tab==="stock"?' class="on"':'')+'>库存<em>'+stock.length+'</em></button>'+
+    '<button data-tab="sale"'+(S.tab==="sale"?' class="on"':'')+'>销售<em>'+mS.length+'</em></button>'+
+    '<button data-tab="cost"'+(S.tab==="cost"?' class="on"':'')+'>费用<em>'+mC.length+'</em></button>'+
+  '</div>';
+
+  if(S.tab==="stock"){
+    const q=S.q.trim().toLowerCase(), match=i=>!q || (i.name+" "+i.shop+" "+i.memo).toLowerCase().includes(q);
+    const st=stock.filter(match).sort((a,b)=>a.date<b.date?1:-1), done=items.filter(i=>i.left===0).filter(match).sort((a,b)=>a.last<b.last?1:-1);
+    const card = i => '<div class="item'+(i.left?'':' done')+'"><div class="b" data-item="'+esc(i.id)+'">'+
+      '<div class="n">'+esc(i.name)+'</div>'+
+      '<div class="m">'+(i.left?'<b class="left">剩 '+i.left+'</b> / '+i.qty+'件':'<b>已卖完</b> '+i.qty+'件')+' · 成本 '+yuan(i.cost)+'/件'+(i.shop?' · '+esc(i.shop):'')+'</div>'+
+      (i.sold?'<div class="m">已卖 '+i.sold+'件 · 收入 '+yuan(i.rev)+' · 利润 <b class="'+(i.profit>=0?'pos':'neg')+'">'+sign(i.profit)+yuan(i.profit)+'</b></div>':'')+
+      '</div>'+(i.left?'<button class="sellbtn" data-sell="'+esc(i.id)+'">卖出</button>':'')+'</div>';
+    h += '<section class="card"><div class="h">📦 库存 <small>'+stock.length+'种商品 · '+stockN+'件</small></div>'+
+      (items.length>6 ? '<input class="search" id="q" placeholder="🔍 搜索商品" value="'+esc(S.q)+'">' : '')+
+      (st.length ? st.map(card).join("") : '<div class="empty"><b>📦</b>'+(q?'没有找到':'还没有库存。点「＋ 进货」添加商品吧。')+'</div>')+
+      (done.length ? '<details class="done-list"'+(S.showDone||q?' open':'')+' id="doneD"><summary>✅ 已卖完 '+done.length+' ›</summary>'+done.map(card).join("")+'</details>' : '')+
+    '</section>';
+  } else if(S.tab==="sale"){
+    const list = S.unpaidOnly ? unpaid.slice().sort((a,b)=>a.date<b.date?1:-1) : mS;
+    h += '<section class="card"><div class="h">🧧 '+(S.unpaidOnly?'未收款（全部）':'本月销售')+' <small>'+list.length+'笔'+(S.unpaidOnly?' · '+yuan(unpaidV):'')+'</small></div>'+
+      '<div class="filters"><button class="chip'+(S.unpaidOnly?'':' on')+'" data-uf="0">本月全部</button><button class="chip'+(S.unpaidOnly?' on':'')+'" data-uf="1">💸 未收款 '+unpaid.length+'</button></div>'+
+      (list.length ? list.map(s=>'<div class="row"><span class="e">🧧</span><span class="mm" data-sale="'+esc(s.id)+'"><span class="t">'+esc(s.name)+(s.qty>1?' ×'+s.qty:'')+'</span>'+
+          '<span class="s">'+md(s.date)+(s.buyer?' · '+esc(s.buyer):'')+(s.ch?' · '+esc(s.ch):'')+(s.memo?' · '+esc(s.memo):'')+'</span></span>'+
+          '<span class="amt"><b data-sale="'+esc(s.id)+'">'+yuan(s.price)+'</b><small class="'+(s.profit>=0?'pos':'neg')+'">'+sign(s.profit)+yuan(s.profit)+'</small>'+
+          '<button class="paid '+(s.paid?'yes':'no')+'" data-paid="'+esc(s.id)+'">'+(s.paid?'已收':'未收')+'</button></span></div>').join("")
+        : '<div class="empty"><b>🧧</b>'+(S.unpaidOnly?'没有未收款，太好了！':'本月还没有销售记录')+'</div>')+
+    '</section>';
+  } else {
+    h += '<section class="card"><div class="h">💸 本月费用 <small>'+mC.length+'笔 · '+yuan(cost)+'</small></div>'+
+      (mC.length ? mC.map(c=>'<button class="row" data-cost="'+esc(c.id)+'"><span class="e">'+(CICON[c.cat]||"🧾")+'</span><span class="mm"><span class="t">'+esc(c.cat)+'</span>'+
+          '<span class="s">'+md(c.date)+(c.memo?' · '+esc(c.memo):'')+'</span></span>'+
+          '<span class="amt"><b>'+yuan(c.cny)+'</b>'+(c.cur==="krw"?'<small style="color:var(--sub)">'+won(c.amt)+'</small>':'')+'</span></button>').join("")
+        : '<div class="empty"><b>💸</b>机票、住宿、运费等记在这里，<br>会从利润里扣除</div>')+
+    '</section>';
+  }
+  wrap.innerHTML = h;
+  const qi=$("q"); if(qi){ qi.addEventListener("input",()=>{ S.q=qi.value; const p=qi.selectionStart; render(); const n=$("q"); if(n){ n.focus(); n.setSelectionRange(p,p); } }); }
+  const dd=$("doneD"); if(dd) dd.addEventListener("toggle",()=>{ if(!S.q) S.showDone=dd.open; });
+}
+
+wrap.addEventListener("click", e=>{
+  const g = s => e.target.closest(s);
+  let b;
+  if(b=g("[data-nav]")){ const c=S.cur||parse(today()); S.cur=new Date(c.getFullYear(),c.getMonth()+Number(b.dataset.nav),1); render(); return; }
+  if(b=g("[data-paid]")){ togglePaid(b.dataset.paid); return; }
+  if(b=g("[data-unpaid]")){ S.tab="sale"; S.unpaidOnly=true; lsSet("dg-tab","sale"); render(); return; }
+  if(b=g("[data-uf]")){ S.unpaidOnly=b.dataset.uf==="1"; render(); return; }
+  if(b=g("[data-tab]")){ S.tab=b.dataset.tab; if(S.tab!=="sale") S.unpaidOnly=false; lsSet("dg-tab",S.tab); render(); return; }
+  if(b=g("[data-add]")){ const k=b.dataset.add; if(k==="item") openItem(null); else if(k==="sale") openSale(null,null); else openCost(null); return; }
+  if(b=g("[data-sell]")){ openSale(null,b.dataset.sell); return; }
+  if(b=g("[data-item]")){ openItem(b.dataset.item); return; }
+  if(b=g("[data-sale]")){ openSale(b.dataset.sale); return; }
+  if(b=g("[data-cost]")){ openCost(b.dataset.cost); return; }
+});
+
+/* ===== 存储 ===== */
+async function api(method, payload){
+  if(method==="GET"){ const r=await fetch(API_URL+"?key="+encodeURIComponent(KEY)+"&t="+Date.now()); return r.json(); }
+  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},payload))});
+  return r.json();
+}
+const cache = () => lsSet(DEMO?"dg-demo":"dg-cache", JSON.stringify(S.recs));
+async function load(silent){
+  if(DEMO || loading || !KEY) return;
+  loading=true;
+  try{
+    const r=await api("GET");
+    if(r && r.ok){ if(pending===0){ S.recs=r.records||[]; cache(); render(); } lastLoad=Date.now(); setStatus(""); }
+    else if(r && r.error==="auth") showLogin("密码不对");
+    else if(!silent) setStatus("加载失败，请稍后再试");
+  }catch(e){ if(!silent||!lastLoad) setStatus(S.recs.length?"现在离线，显示的是上次保存的数据。":"请检查网络连接"); }
+  finally{ loading=false; }
+}
+async function save(doc, msg){
+  const before=S.recs.slice(), i=S.recs.findIndex(x=>x.id===doc.id);
+  if(i>=0) S.recs[i]=doc; else S.recs.push(doc);
+  render();
+  if(DEMO){ cache(); toast(msg); return; }
+  pending++;
+  try{ const r=await api("POST",{action:"save",record:doc}); if(!r||!r.ok) throw 0; cache(); toast(msg); }
+  catch(e){ S.recs=before; render(); toast("保存失败，请检查网络"); }
+  finally{ pending--; }
+}
+async function remove(ids, msg){
+  const before=S.recs.slice(); S.recs=S.recs.filter(x=>!ids.includes(x.id)); render();
+  if(DEMO){ cache(); toast(msg); return; }
+  pending++;
+  try{ for(const id of ids){ const r=await api("POST",{action:"delete",id}); if(!r||!r.ok) throw 0; } cache(); toast(msg); }
+  catch(e){ S.recs=before; render(); toast("删除失败，请检查网络"); load(true); }
+  finally{ pending--; }
+}
+const mk = (type, prev, title, date, place, note) => { const now=Date.now();
+  return {id: prev?prev.id:type[0]+newId(), type, title, date: date||today(), place: place||"", note: JSON.stringify(note), createdAt: prev?(prev.createdAt||now):now, updatedAt: now}; };
+
+/* ===== 弹窗通用 ===== */
+const close = id => $(id).classList.remove("show");
+document.querySelectorAll(".back").forEach(bk=>{
+  bk.addEventListener("click", e=>{ if(bk.id!=="login" && (e.target===bk || e.target.closest("[data-close]"))) bk.classList.remove("show"); });
+});
+function fmtNum(el){ const raw=String(el.value).replace(/[^\d]/g,""); el.value = raw ? Number(raw).toLocaleString("ko-KR") : ""; }
+document.querySelectorAll(".num").forEach(el=>el.addEventListener("input",()=>{ if(!el.classList.contains("dec")) fmtNum(el); calcAll(); }));
+function tagRow(box, list, input){
+  $(box).innerHTML = list.map(n=>'<button type="button">'+esc(n)+'</button>').join("");
+  const sync=()=>[...$(box).children].forEach(b=>b.classList.toggle("on",b.textContent===$(input).value.trim()));
+  $(box).addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; $(input).value = $(input).value.trim()===b.textContent ? "" : b.textContent; sync(); });
+  $(input).addEventListener("input",sync); return sync;
+}
+function armDel(btn, label){ if(btn.classList.contains("arm")) return true; btn.classList.add("arm"); btn.textContent=label||"再按一次删除"; return false; }
+function resetDel(btn, show){ btn.style.display=show?"":"none"; btn.classList.remove("arm"); btn.textContent="删除"; }
+const syncShop = tagRow("iShops", SHOPS, "iShop");
+const syncCh = tagRow("sChs", CHANNELS, "sCh");
+
+/* ===== 进货 ===== */
+let iEdit=null;
+function iCalc(){
+  const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), x=numOf($("iExtra")), r=numOf($("iRate"))||defRate(), tw=u*q+x;
+  $("iCalc").innerHTML = u ? '合计 <b>'+won(tw)+'</b> ≈ <b>'+yuan(tw/r)+'</b> · 每件成本 <b>'+yuan(tw/r/q)+'</b>' : '';
+}
+function openItem(id){
+  const r=id?S.recs.find(x=>x.id===id):null, i=r?itemOf(r):null; iEdit=r;
+  $("iTitle").textContent = i?"修改商品":"进货";
+  $("iName").value=i?i.name:""; $("iQty").value=i?i.qty:"1";
+  $("iUnit").value=i?Math.round(i.unit).toLocaleString("ko-KR"):""; $("iExtra").value=i&&i.extra?Math.round(i.extra).toLocaleString("ko-KR"):"";
+  $("iRate").value=i?i.rate:defRate(); $("iShop").value=i?i.shop:lsGet("dg-shop",""); $("iDate").value=i?i.date:today(); $("iMemo").value=i?i.memo:"";
+  syncShop(); resetDel($("iDel"), !!r); iCalc(); $("iModal").classList.add("show"); if(!r) setTimeout(()=>$("iName").focus(),60);
+}
+$("iForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const name=$("iName").value.trim(); if(!name){ $("iName").focus(); return; }
+  const unit=numOf($("iUnit")); if(!unit){ $("iUnit").focus(); return; }
+  const qty=Math.max(1,Math.round(numOf($("iQty")))), rate=numOf($("iRate"))||defRate(), shop=$("iShop").value.trim();
+  if(iEdit){ const sold=data().byId[iEdit.id].sold; if(qty<sold){ toast("已经卖出 "+sold+" 件，数量不能少于 "+sold); return; } }
+  lsSet("dg-rate",String(rate)); if(shop) lsSet("dg-shop",shop);
+  const doc=mk("item", iEdit, name, $("iDate").value, shop, {qty, unit, extra:numOf($("iExtra")), rate, memo:$("iMemo").value.trim()});
+  close("iModal"); save(doc, iEdit?"已修改":"进货已记录 📦");
+});
+$("iDel").addEventListener("click", ()=>{
+  if(!iEdit) return; const linked=S.recs.filter(x=>x.type==="sale"&&x.place===iEdit.id);
+  if(!armDel($("iDel"), linked.length?"再按一次（连同 "+linked.length+" 笔销售一起删除）":null)) return;
+  close("iModal"); remove(linked.map(x=>x.id).concat(iEdit.id), linked.length?"商品和销售记录已删除":"已删除");
+});
+
+/* ===== 卖出 ===== */
+let sEdit=null, sPaid=true;
+function setPaid(v){ sPaid=v; [...$("sPaid").children].forEach(b=>b.classList.toggle("on",(b.dataset.v==="1")===v)); }
+$("sPaid").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setPaid(b.dataset.v==="1"); });
+function fillItems(sel){
+  const {items}=data(), av=items.filter(i=>i.left>0||i.id===sel).sort((a,b)=>a.name.localeCompare(b.name,"zh"));
+  $("sItem").innerHTML = av.length ? av.map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+'（剩 '+i.left+'件 · 成本 '+yuan(i.cost)+'）</option>').join("") : '<option value="">没有库存</option>';
+  if(sel) $("sItem").value=sel;
+}
+function sCalc(){
+  const it=data().byId[$("sItem").value], q=Math.max(1,numOf($("sQty"))), p=numOf($("sPrice"));
+  if(!it||!p){ $("sCalc").innerHTML=it?'成本 '+yuan(q*it.cost):''; return; }
+  const pr=p-q*it.cost; $("sCalc").innerHTML='成本 '+yuan(q*it.cost)+' · 利润 <b class="'+(pr>=0?'pos':'neg')+'">'+sign(pr)+yuan(pr)+'</b>';
+}
+$("sItem").addEventListener("change", sCalc);
+function openSale(id, itemId){
+  const r=id?S.recs.find(x=>x.id===id):null, s=r?saleOf(r):null; sEdit=r;
+  if(!s && !data().items.some(i=>i.left>0)){ toast("还没有库存，先点「＋ 进货」吧"); return; }
+  $("sTitle").textContent = s?"修改销售":"🧧 卖出";
+  fillItems(s?s.item:itemId);
+  $("sQty").value=s?s.qty:"1"; $("sPrice").value=s?s.price:""; $("sBuyer").value=s?s.buyer:"";
+  $("sCh").value=s?s.ch:lsGet("dg-ch","微信"); $("sDate").value=s?s.date:today(); $("sMemo").value=s?s.memo:"";
+  setPaid(s?s.paid:true); syncCh(); resetDel($("sDel"), !!r); sCalc();
+  $("sModal").classList.add("show"); if(!r) setTimeout(()=>$("sPrice").focus(),60);
+}
+$("sForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const D=data(), it=D.byId[$("sItem").value]; if(!it){ toast("请选择商品"); return; }
+  const qty=Math.max(1,Math.round(numOf($("sQty")))), price=numOf($("sPrice")); if(!price){ $("sPrice").focus(); return; }
+  const prev = sEdit ? saleOf(sEdit) : null, back = prev && prev.item===it.id ? prev.qty : 0;
+  if(qty > it.left+back){ toast("库存只剩 "+(it.left+back)+" 件"); return; }
+  const ch=$("sCh").value.trim(); if(ch) lsSet("dg-ch",ch);
+  const doc=mk("sale", sEdit, it.name, $("sDate").value, it.id, {qty, price, buyer:$("sBuyer").value.trim(), ch, paid:sPaid, memo:$("sMemo").value.trim()});
+  close("sModal"); save(doc, sEdit?"已修改":(sPaid?"卖出已记录 🧧":"已记录（未收款）"));
+});
+$("sDel").addEventListener("click", ()=>{ if(!sEdit || !armDel($("sDel"))) return; close("sModal"); remove([sEdit.id],"已删除"); });
+function togglePaid(id){
+  const r=S.recs.find(x=>x.id===id); if(!r) return; const j=jp(r.note); j.paid = j.paid===false;
+  save(Object.assign({},r,{note:JSON.stringify(j),updatedAt:Date.now()}), j.paid?"已收款 ✅":"改为未收款");
+}
+
+/* ===== 费用 ===== */
+let cEdit=null, cCat="机票", cCny=false;
+function drawCats(){ $("cCats").innerHTML = CCATS.map(([e,n])=>'<button type="button" data-n="'+n+'"'+(n===cCat?' class="on"':'')+'>'+e+' '+n+'</button>').join(""); }
+$("cCats").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ cCat=b.dataset.n; drawCats(); } });
+function setCur(cny){ cCny=cny; [...$("cCur").children].forEach(b=>b.classList.toggle("on",(b.dataset.c==="cny")===cny)); $("cRateRow").style.display=cny?"none":""; cCalc(); }
+$("cCur").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setCur(b.dataset.c==="cny"); });
+function cCalc(){ const a=numOf($("cAmt")), r=numOf($("cRate"))||defRate(); $("cCalc").innerHTML = a&&!cCny ? '≈ <b>'+yuan(a/r)+'</b>' : ''; }
+$("cAmt").addEventListener("input", ()=>{ if(!cCny) fmtNum($("cAmt")); cCalc(); });
+function openCost(id){
+  const r=id?S.recs.find(x=>x.id===id):null, c=r?costOf(r):null; cEdit=r;
+  $("cTitle").textContent = c?"修改费用":"💸 费用";
+  cCat=c?c.cat:"机票"; drawCats();
+  $("cRate").value=c?c.rate:defRate(); setCur(c?c.cur==="cny":lsGet("dg-ccur","krw")==="cny");
+  $("cAmt").value=c?(c.cur==="krw"?Math.round(c.amt).toLocaleString("ko-KR"):c.amt):""; $("cDate").value=c?c.date:today(); $("cMemo").value=c?c.memo:"";
+  resetDel($("cDel"), !!r); cCalc(); $("cModal").classList.add("show");
+}
+$("cForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const amt=numOf($("cAmt")); if(!amt){ $("cAmt").focus(); return; }
+  const rate=numOf($("cRate"))||defRate(); lsSet("dg-ccur",cCny?"cny":"krw"); if(!cCny) lsSet("dg-rate",String(rate));
+  const doc=mk("cost", cEdit, cCat, $("cDate").value, "", {amt, cur:cCny?"cny":"krw", rate, memo:$("cMemo").value.trim()});
+  close("cModal"); save(doc, cEdit?"已修改":"费用已记录");
+});
+$("cDel").addEventListener("click", ()=>{ if(!cEdit || !armDel($("cDel"))) return; close("cModal"); remove([cEdit.id],"已删除"); });
+function calcAll(){ iCalc(); sCalc(); cCalc(); }
+
+/* ===== 菜单 ===== */
+$("menuBtn").addEventListener("click", ()=>{ $("logoutBtn").style.display=DEMO?"none":""; $("menuModal").classList.add("show"); });
+$("rateBtn").addEventListener("click", ()=>{
+  const v=prompt("默认汇率：1元 = ? 韩元", defRate()); if(v==null) return;
+  const n=Number(String(v).replace(/[^\d.]/g,"")); if(n>0){ lsSet("dg-rate",String(n)); toast("默认汇率：1元 = "+n+"₩"); close("menuModal"); }
+});
+$("csvBtn").addEventListener("click", ()=>{
+  const {items, sales, costs}=data(), q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const L=[["类型","日期","名称","数量","金额(¥)","成本(¥)","利润(¥)","韩元(₩)","地点/渠道","买家","收款","备注"].map(q).join(",")];
+  items.forEach(i=>L.push(["进货",i.date,i.name,i.qty,"",i.total.toFixed(2),"",Math.round(i.totalW),i.shop,"","",i.memo].map(q).join(",")));
+  sales.forEach(s=>L.push(["卖出",s.date,s.name,s.qty,s.price,s.cost.toFixed(2),s.profit.toFixed(2),"",s.ch,s.buyer,s.paid?"已收":"未收",s.memo].map(q).join(",")));
+  costs.forEach(c=>L.push(["费用",c.date,c.cat,"",c.cny.toFixed(2),"","",c.cur==="krw"?Math.round(c.amt):"","","","",c.memo].map(q).join(",")));
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download="代购账本-"+today()+".csv"; a.click();
+  close("menuModal");
+});
+$("logoutBtn").addEventListener("click", ()=>{ KEY=""; lsSet("dg-key",""); lsSet("dg-cache","[]"); S.recs=[]; close("menuModal"); render(); showLogin(""); });
+
+/* ===== 登录 ===== */
+function showLogin(err){ $("loginErr").textContent=err||""; $("login").classList.add("show"); setTimeout(()=>$("iKey").focus(),60); }
+$("loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); const k=$("iKey").value.trim(); if(!k) return;
+  KEY=k; $("loginErr").textContent="正在连接…";
+  try{ const r=await api("GET");
+    if(r && r.ok){ lsSet("dg-key",k); S.recs=r.records||[]; cache(); $("login").classList.remove("show"); render(); lastLoad=Date.now(); }
+    else { KEY=""; $("loginErr").textContent = r&&r.error==="auth" ? "密码不对" : "服务器出错了"; }
+  }catch(err){ KEY=""; $("loginErr").textContent="连接失败，请检查网络"; }
+});
+
+/* ===== 演示数据 ===== */
+function demoData(){
+  const t=parse(today()), D=n=>dsOf(new Date(t.getFullYear(),t.getMonth(),t.getDate()-n)), out=[];
+  const it=(n,name,qty,unit,shop,extra)=>{ const r=mk("item",null,name,D(n),shop,{qty,unit,extra:extra||0,rate:200,memo:""}); r.id="i"+out.length; out.push(r); return r.id; };
+  const sa=(n,id,qty,price,buyer,ch,paid)=>{ const i=out.find(x=>x.id===id); const r=mk("sale",null,i.title,D(n),id,{qty,price,buyer,ch,paid,memo:""}); r.id="s"+out.length; out.push(r); };
+  const co=(n,cat,amt,cur,memo)=>{ const r=mk("cost",null,cat,D(n),"",{amt,cur,rate:200,memo}); r.id="c"+out.length; out.push(r); };
+  const a=it(40,"雪花秀 润燥精华 60ml",6,98000,"免税店"), b=it(40,"Medicube 胶原蛋白面霜",10,23000,"Olive Young"), c=it(39,"Anua 魚腥草 爽肤水 250ml",12,16500,"Olive Young");
+  const d=it(5,"Torriden 玻尿酸精华",15,13900,"Olive Young",30000), e=it(5,"Dr.G 防晒霜 50ml",20,9900,"Olive Young"), f=it(4,"Daiso 化妆刷套装",10,5000,"Daiso 大创"), g=it(4,"Mediheal 面膜 10片装",15,7500,"Coupang");
+  co(41,"机票",320000,"krw","上海→仁川 往返"); co(38,"行李超重",80000,"krw","");
+  sa(35,a,2,1180,"小王","微信",true); sa(33,b,4,620,"","小红书",true); sa(30,c,5,450,"李姐","微信",true); sa(28,a,1,600,"阿美","朋友",true); sa(25,b,3,480,"","闲鱼",true);
+  co(5,"机票",290000,"krw","上海→仁川 往返"); co(4,"住宿",180000,"krw","明洞 3晚"); co(2,"快递运费",65,"cny","顺丰");
+  sa(3,d,5,550,"李姐","微信",true); sa(3,e,6,330,"","小红书",true); sa(2,g,4,230,"小王","微信",false); sa(1,a,2,1200,"阿美","微信",false); sa(1,f,3,150,"","闲鱼",true); sa(0,c,4,380,"","小红书",true);
+  return out;
+}
+
+/* ===== 启动 ===== */
+if(DEMO){
+  $("demoTag").hidden=false;
+  try{ S.recs=JSON.parse(lsGet("dg-demo","null"))||demoData(); }catch(e){ S.recs=demoData(); }
+  render();
+} else {
+  try{ S.recs=JSON.parse(lsGet("dg-cache","[]"))||[]; }catch(e){ S.recs=[]; }
+  render();
+  if(!KEY) showLogin(""); else { if(!S.recs.length) setStatus("正在加载…"); load(false); }
+  setInterval(()=>{ if(document.visibilityState==="visible" && KEY && pending===0) load(true); }, 30000);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && KEY && Date.now()-lastLoad>5000) load(true); });
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
