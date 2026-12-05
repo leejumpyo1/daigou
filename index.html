@@ -98,7 +98,11 @@ details.done-list summary::-webkit-details-marker{display:none}
 .f label{display:block;font-size:.85rem;font-weight:700;color:var(--sub);margin-bottom:.3rem}
 .f input,.f select,.f textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:#FAFBFC;outline:none;font-size:16px}
 .f input:focus,.f select:focus{border-color:var(--or);background:#fff}
-.r2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem}
+.f input{min-width:0;max-width:100%;display:block}
+.f input[type=date]{-webkit-appearance:none;appearance:none;min-height:2.95rem;line-height:1.3;text-align:left}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.f input[type=date]::-webkit-calendar-picker-indicator{margin-left:0}
 .tags{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.4rem}
 .tags button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.25rem .65rem;font-size:.82rem;font-weight:700;color:var(--sub)}
 .tags button.on{border-color:var(--or);color:var(--or);background:var(--or-bg)}
