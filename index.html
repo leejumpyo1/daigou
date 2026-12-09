@@ -112,6 +112,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 .tags button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.25rem .65rem;font-size:.82rem;font-weight:700;color:var(--sub)}
 .tags button.on{border-color:var(--or);color:var(--or);background:var(--or-bg)}
 .calc{min-height:1.3rem;font-size:.88rem;color:var(--sub);margin:-.3rem 0 .7rem;text-align:right}
+.calc:empty{min-height:0;margin:0}
 .calc b{color:var(--ink)} .calc b.pos{color:var(--green)} .calc b.neg{color:var(--red)}
 .mseg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
 .mseg button{flex:1;border:0;background:transparent;padding:.55rem .3rem;border-radius:10px;font-weight:700;color:var(--sub);font-size:.95rem}
@@ -227,7 +228,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 const API_URL = "https://script.google.com/macros/s/AKfycbw6o26L9xuh3A8aF0L2FBQYY0s2pFWrwesh6tqvFCejGviIU6mbHqPTgvyZqi5cUhTgkA/exec";   // Apps Script 网页应用地址
 const DEMO = !/^https:\/\/script\.google\.com\//.test(API_URL);
 
-const SHOPS = ["Coupang","Daiso","Olive Young","阿潘国人店","百货商场","晶钰国人店","免税店","市场","药妆店"];
+const SHOPS = ["Coupang","Daiso","Olive Young","阿潘国人店","爱宝客免税店","百货商场","国人店","晶钰国人店","乐天免税店","日上免税店","市场","现代免税店","新罗免税店","新世界免税店","药妆店"];
 const CHANNELS = ["微信","小红书","闲鱼","淘宝","抖音","朋友"];
 const CCATS = [["✈️","机票"],["🏨","住宿"],["📦","快递运费"],["🧳","行李超重"],["🛃","关税"],["🚕","交通"],["🍜","餐饮"],["🧾","其他"]];
 const CICON = Object.fromEntries(CCATS.map(([e,n])=>[n,e]));
