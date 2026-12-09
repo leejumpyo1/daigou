@@ -26,7 +26,7 @@ input,select,textarea{font:inherit;color:inherit}
 .brand{font-weight:800;font-size:1.15rem;flex:1}
 .brand small{font-size:.75rem;font-weight:700;color:var(--or);background:var(--or-bg);border-radius:999px;padding:.1rem .5rem;margin-left:.3rem;vertical-align:2px}
 .iconbtn{border:0;background:#fff;border-radius:12px;width:2.4rem;height:2.4rem;font-size:1.15rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.wrap{max-width:640px;margin:0 auto;padding:.9rem 1rem 3rem;display:flex;flex-direction:column;gap:.8rem}
+.wrap{max-width:640px;margin:0 auto;padding:.9rem 1rem calc(10.5rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.8rem}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.04);padding:1rem}
 .status{max-width:640px;margin:.6rem auto 0;padding:0 1rem;font-size:.88rem;color:var(--sub);text-align:center}
 .status:empty{display:none}
@@ -86,7 +86,8 @@ details.done-list summary::-webkit-details-marker{display:none}
 .pos{color:var(--green)} .neg{color:var(--red)}
 .paid{border:0;border-radius:999px;padding:.15rem .5rem;font-size:.72rem;font-weight:800;margin-top:.15rem}
 .paid.no{background:var(--red-bg);color:var(--red)} .paid.yes{background:#E6F8F1;color:var(--green)}
-.filters{display:flex;gap:.35rem;margin-bottom:.4rem}
+.filters{display:flex;gap:.3rem;margin-bottom:.4rem;overflow-x:auto;scrollbar-width:none}
+.filters .chip{flex:none;font-size:.8rem;padding:.25rem .6rem}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.25rem .75rem;font-size:.85rem;font-weight:700;color:var(--sub)}
 .chip.on{border-color:var(--ink);color:var(--ink)}
 .empty{text-align:center;color:var(--sub);padding:1.4rem 1rem;font-size:.95rem;border:2px dashed var(--line);border-radius:16px}
@@ -174,7 +175,28 @@ details.done-list summary::-webkit-details-marker{display:none}
 .kv b{font-size:.92rem;white-space:nowrap}
 .pnote{font-size:.78rem;color:var(--sub);margin-top:.45rem}
 .addbig{width:100%;border:2px dashed var(--line);background:#fff;border-radius:14px;padding:.8rem;font-weight:800;color:var(--sub);margin-bottom:.7rem}
-.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(242,244,246,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.dock-in{max-width:640px;margin:0 auto;padding:.55rem 1rem 0}
+.dock .adds button{padding:.72rem .4rem;font-size:1rem}
+.bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:.35rem}
+.bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.3rem 0 .45rem;color:var(--faint);font-size:.72rem;font-weight:700;position:relative}
+.bnav i{font-style:normal;font-size:1.3rem;line-height:1.2;filter:grayscale(1);opacity:.55}
+.bnav button.on{color:var(--ink)} .bnav button.on i{filter:none;opacity:1}
+.bnav .badge{top:-1px;right:calc(50% - 1.5rem)}
+.strip{display:flex;gap:.4rem;flex-wrap:wrap}
+.strip .pill{font-size:.85rem;padding:.4rem .75rem}
+.pill.ok{background:#E6F8F1;color:var(--green)}
+.ptitle{font-weight:800;font-size:1.2rem;display:flex;align-items:center;gap:.4rem;margin:.1rem 0 -.2rem}
+.ptitle small{margin-left:auto;font-size:.8rem;color:var(--sub);font-weight:600}
+.srow{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem 0;border-bottom:1px solid #F2F4F6}
+.srow:last-child{border-bottom:0}
+.srow .mm{flex:1;min-width:0;cursor:pointer}
+.srow .t{display:block;font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .s{display:block;font-size:.76rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.1rem}
+.srow .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:.25rem}
+.srow .money{font-size:.95rem;font-weight:800;white-space:nowrap;cursor:pointer}
+.srow .money small{font-size:.75rem;margin-left:.3rem}
+.toast{position:fixed;left:50%;bottom:calc(10rem + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
 </style>
@@ -183,12 +205,22 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <header class="top"><div class="top-in">
   <div class="brand"><img src="icon-180.png" alt="" class="logo">王大胆买手<small id="demoTag" hidden>演示</small></div>
-  <button class="iconbtn topbtn" id="todoBtn" aria-label="采购清单">📝<span class="badge" id="todoBadge"></span></button>
   <button class="iconbtn" id="menuBtn" aria-label="菜单">⋯</button>
 </div></header>
 <div class="status" id="status"></div>
 
 <main class="wrap" id="wrap"></main>
+
+<div class="dock"><div class="dock-in">
+  <div class="adds"><button class="a-cost" data-add="cost"><span>💸</span>费用</button><button class="a-buy" data-add="item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M12 6.5v11M6.5 12h11" stroke="#191F28" stroke-width="2.6" stroke-linecap="round"/></svg>进货</button><button class="a-sell" data-add="sale"><span>🧧</span>卖出</button></div>
+  <nav class="bnav" id="bnav">
+    <button data-tab="stat"><i>📊</i><span>统计</span></button>
+    <button data-tab="cust"><i>👥</i><span>客户</span></button>
+    <button data-tab="todo"><i>📝</i><span>清单</span><em class="badge" id="todoBadge"></em></button>
+    <button data-tab="stock"><i>📦</i><span>库存</span></button>
+    <button data-tab="sale"><i>🧧</i><span>销售</span></button>
+  </nav>
+</div></div>
 
 <!-- 进货 -->
 <div class="back" id="iModal">
@@ -248,8 +280,6 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <div class="back" id="menuModal" style="align-items:center">
   <div class="modal menu">
-    <button id="tripBtn">✈️ 行程（每趟利润）</button>
-    <button id="custBtn">👥 客户</button>
     <button id="csvBtn">📄 导出表格 (CSV)</button>
     <button id="logoutBtn">退出登录</button>
     <button data-close style="text-align:center">关闭</button>
@@ -268,12 +298,17 @@ details.done-list summary::-webkit-details-marker{display:none}
   </form>
 </div>
 
-<div class="back" id="tModal">
-  <div class="modal tmodal">
-    <div class="thead"><h3>📝 采购清单</h3><button type="button" class="xbtn" data-close aria-label="关闭">✕</button></div>
+<div id="hold" hidden>
+  <div id="todoPanel">
     <form class="tadd" id="tForm" autocomplete="off"><input id="tIn" maxlength="60" placeholder="添加要买的东西…"><button type="submit">添加</button><button type="button" class="obtn" id="oNew">👤 订单</button></form>
     <div id="tList"></div>
   </div>
+  <div id="custPanel">
+    <div class="thead" id="uHead"><h3 id="uTitle">👥 客户</h3><button type="button" class="xbtn" id="uBack" aria-label="返回">‹</button></div>
+    <input class="search" id="uq" placeholder="🔍 搜索客户" autocomplete="off">
+    <div id="uBody"></div>
+  </div>
+  <div id="tripPanel"><div id="vBody"></div></div>
 </div>
 
 <!-- 客户订单 -->
@@ -294,21 +329,6 @@ details.done-list summary::-webkit-details-marker{display:none}
 </div>
 <datalist id="buyerList"></datalist>
 
-<!-- 客户 -->
-<div class="back" id="uModal">
-  <div class="modal tmodal">
-    <div class="thead"><h3 id="uTitle">👥 客户</h3><button type="button" class="xbtn" id="uBack" aria-label="返回" style="margin-right:.4rem">‹</button><button type="button" class="xbtn" data-close aria-label="关闭">✕</button></div>
-    <div id="uBody"></div>
-  </div>
-</div>
-
-<!-- 行程 -->
-<div class="back" id="vModal">
-  <div class="modal tmodal">
-    <div class="thead"><h3>✈️ 行程</h3><button type="button" class="xbtn" data-close aria-label="关闭">✕</button></div>
-    <div id="vBody"></div>
-  </div>
-</div>
 <div class="back" id="wModal">
   <form class="modal" id="wForm" autocomplete="off">
     <h3 id="wTitle">✈️ 新行程</h3>
@@ -359,7 +379,8 @@ function toast(m){ if(!m) return; const t=$("toast"); t.textContent=m; t.classLi
 function setStatus(m){ $("status").textContent=m||""; }
 
 /* ===== 状态 ===== */
-const S = { recs:[], cur:null, tab:lsGet("dg-tab","stock"), q:"", unpaidOnly:false, showDone:false };
+const TABS=["stat","cust","todo","stock","sale"];
+const S = { recs:[], cur:null, tab:(t=>TABS.includes(t)?t:(t==="cost"?"stat":"sale"))(lsGet("dg-tab","sale")), q:"", qs:"", sf:"pend", showDone:false };
 let KEY = lsGet("dg-key",""), pending=0, loading=false, lastLoad=0;
 
 /* ===== 计算 ===== */
@@ -383,44 +404,37 @@ function data(){
 
 /* ===== 画面 ===== */
 function saleRow(s){
-  return '<div class="row"><span class="e">🧧</span><span class="mm" data-sale="'+esc(s.id)+'"><span class="t">'+esc(s.name)+(s.qty>1?' ×'+s.qty:'')+'</span>'+
+  return '<div class="srow"><span class="mm" data-sale="'+esc(s.id)+'"><span class="t">'+esc(s.name)+(s.qty>1?' ×'+s.qty:'')+'</span>'+
     '<span class="s">'+md(s.date)+(s.buyer?' · <span class="buyer" data-buyer="'+esc(s.buyer)+'">'+esc(s.buyer)+'</span>':'')+(s.track?' · 📦'+esc(s.track):'')+(s.memo?' · '+esc(s.memo):'')+'</span></span>'+
-    '<span class="amt"><b data-sale="'+esc(s.id)+'">'+yuan(s.price)+'</b><small class="'+(s.profit>=0?'pos':'neg')+'">'+sign(s.profit)+yuan(s.profit)+'</small>'+
-    '<span class="chips2"><button class="ship '+(s.ship?'yes':'no')+'" data-ship="'+esc(s.id)+'">'+(s.ship?'已发':'未发')+'</button>'+
-    '<button class="paid '+(s.paid?'yes':'no')+'" data-paid="'+esc(s.id)+'">'+(s.paid?'已收':(s.dep?'欠'+yuan(owed(s)):'未收'))+'</button></span></span></div>';
+    '<span class="rt"><span class="money" data-sale="'+esc(s.id)+'">'+yuan(s.price)+'<small class="'+(s.profit>=0?'pos':'neg')+'">'+sign(s.profit)+yuan(s.profit)+'</small></span>'+
+    '<span class="chips2"><button class="paid '+(s.paid?'yes':'no')+'" data-paid="'+esc(s.id)+'">'+(s.paid?'已收':(s.dep?'欠'+yuan(owed(s)):'未收'))+'</button>'+
+    '<button class="ship '+(s.ship?'yes':'no')+'" data-ship="'+esc(s.id)+'">'+(s.ship?'已发':'未发')+'</button></span></span></div>';
 }
 const wrap = $("wrap");
 function render(){
-  const cur=S.cur||parse(today()), y=cur.getFullYear(), m=cur.getMonth();
-  const from=ds(y,m,1), to=dsOf(new Date(y,m+1,0)), t=today();
-  const {items, sales, costs} = data();
-  const inM = x => x.date>=from && x.date<=to;
-  const mS=sales.filter(inM).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0), mC=costs.filter(inM).sort((a,b)=>a.date<b.date?1:-1), mI=items.filter(inM);
-  const rev=mS.reduce((a,s)=>a+s.price,0), gross=mS.reduce((a,s)=>a+s.profit,0), cost=mC.reduce((a,c)=>a+c.cny,0), net=gross-cost;
-  const buyY=mI.reduce((a,i)=>a+i.total,0), buyN=mI.reduce((a,i)=>a+i.qty,0);
+  const {items, sales, costs} = data(), t=today(), tab=S.tab;
   const stock=items.filter(i=>i.left>0), stockN=stock.reduce((a,i)=>a+i.left,0), stockV=stock.reduce((a,i)=>a+i.left*i.cost,0);
   const unpaid=sales.filter(s=>!s.paid), unpaidV=unpaid.reduce((a,s)=>a+owed(s),0), unship=sales.filter(s=>!s.ship);
+  const toBuy=todos().filter(x=>!x.done).length, byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
+  const strip = '<div class="strip">'+
+    (unpaid.length?'<button class="pill warn" data-sf="unpaid">💸 未收 <b>'+yuan(unpaidV)+'</b></button>':'')+
+    (unship.length?'<button class="pill blue" data-sf="unship">🚚 未发 <b>'+unship.length+'</b></button>':'')+
+    (toBuy?'<button class="pill" data-go="todo">📝 待买 <b>'+toBuy+'</b></button>':'')+
+    (!unpaid.length&&!unship.length&&!toBuy?'<span class="pill ok">✅ 都处理好了</span>':'')+'</div>';
+  let h='', slot='';
 
-  let h = '<section class="card">'+
-    '<div class="nav"><button data-nav="-1">‹</button><div class="ttl">'+y+'年'+(m+1)+'月</div><button data-nav="1"'+(to>=t?' disabled':'')+'>›</button></div>'+
-    '<div class="sum">'+
-      '<div class="s-rev"><span>销售额</span><b>'+yshort(rev)+'</b><small>'+mS.reduce((a,s)=>a+s.qty,0)+'件</small></div>'+
-      '<div class="s-pro'+(net<0?' neg':'')+'"><span>净利润</span><b>'+sign(net)+yshort(net)+'</b><small>毛利 '+yshort(gross)+'</small></div>'+
-      '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+buyN+'件</small></div>'+
-    '</div>'+
-    (cost ? '<div class="formula">毛利 <b>'+yuan(gross)+'</b> − 费用 <b>'+yuan(cost)+'</b> = 净利润 <b class="'+(net<0?'neg':'pos')+'">'+yuan(net)+'</b></div>' : '')+
-    '<div class="stockline"><button class="pill" data-tab="stock">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></button>'+
-      (unpaid.length ? '<button class="pill warn" data-sf="unpaid">💸 未收款 <b>'+yuan(unpaidV)+'</b> · '+unpaid.length+'笔</button>' : '')+
-      (unship.length ? '<button class="pill blue" data-sf="unship">🚚 未发货 <b>'+unship.length+'笔</b></button>' : '')+'</div>'+
-  '</section>'+
-  '<div class="adds"><button class="a-cost" data-add="cost"><span>💸</span>费用</button><button class="a-buy" data-add="item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M12 6.5v11M6.5 12h11" stroke="#191F28" stroke-width="2.6" stroke-linecap="round"/></svg>进货</button><button class="a-sell" data-add="sale"><span>🧧</span>卖出</button></div>'+
-  '<div class="seg" id="tabs">'+
-    '<button data-tab="cost"'+(S.tab==="cost"?' class="on"':'')+'>费用<em>'+mC.length+'</em></button>'+
-    '<button data-tab="stock"'+(S.tab==="stock"?' class="on"':'')+'>库存<em>'+stock.length+'</em></button>'+
-    '<button data-tab="sale"'+(S.tab==="sale"?' class="on"':'')+'>销售<em>'+mS.length+'</em></button>'+
-  '</div>';
-
-  if(S.tab==="stock"){
+  if(tab==="sale"){
+    const mFrom=t.slice(0,8)+"01", q=S.qs.trim().toLowerCase(), sf=S.sf||"pend";
+    const base = sf==="pend" ? sales.filter(s=>!s.paid||!s.ship) : sf==="unpaid" ? unpaid : sf==="unship" ? unship : sf==="month" ? sales.filter(s=>s.date>=mFrom) : sales;
+    const list = base.filter(s=>!q || (s.name+" "+s.buyer+" "+s.track).toLowerCase().includes(q)).sort(byDate);
+    const sum = list.reduce((a,s)=>a+s.price,0), pro=list.reduce((a,s)=>a+s.profit,0);
+    const F=[["pend","待处理"],["unpaid","💸 未收"],["unship","🚚 未发"],["month","本月"],["all","全部"]];
+    h += strip+'<section class="card"><div class="h">🧧 销售 <small>'+list.length+'笔 · '+yuan(sum)+' · 利润 '+yuan(pro)+'</small></div>'+
+      '<input class="search" id="qs" placeholder="🔍 搜索买家、商品" value="'+esc(S.qs)+'">'+
+      '<div class="filters">'+F.map(([k,n])=>'<button class="chip'+(sf===k?' on':'')+'" data-sf="'+k+'">'+n+'</button>').join("")+'</div>'+
+      (list.length ? list.map(saleRow).join("") : '<div class="empty"><b>🧧</b>'+(q?'没有找到':sf==="pend"?'没有要处理的，太好了！':'还没有销售记录')+'</div>')+
+    '</section>';
+  } else if(tab==="stock"){
     const q=S.q.trim().toLowerCase(), match=i=>!q || (i.name+" "+i.shop+" "+i.memo).toLowerCase().includes(q);
     const st=stock.filter(match).sort((a,b)=>a.date<b.date?1:-1), done=items.filter(i=>i.left===0).filter(match).sort((a,b)=>a.last<b.last?1:-1);
     const card = i => '<div class="item'+(i.left?'':' done')+'"><div class="b" data-item="'+esc(i.id)+'">'+
@@ -428,49 +442,68 @@ function render(){
       '<div class="m">'+(i.left?'<b class="left">剩 '+i.left+'</b> / '+i.qty+'件':'<b>已卖完</b> '+i.qty+'件')+' · 成本 '+yuan(i.cost)+'/件'+(i.shop?' · '+esc(i.shop):'')+'</div>'+
       (i.sold?'<div class="m">已卖 '+i.sold+'件 · 收入 '+yuan(i.rev)+' · 利润 <b class="'+(i.profit>=0?'pos':'neg')+'">'+sign(i.profit)+yuan(i.profit)+'</b></div>':'')+
       '</div>'+(i.left?'<button class="sellbtn" data-sell="'+esc(i.id)+'">卖出</button>':'')+'</div>';
-    h += '<section class="card"><div class="h">📦 库存 <small>'+stock.length+'种商品 · '+stockN+'件</small></div>'+
-      (items.length>6 ? '<input class="search" id="q" placeholder="🔍 搜索商品" value="'+esc(S.q)+'">' : '')+
-      (st.length ? st.map(card).join("") : '<div class="empty"><b>📦</b>'+(q?'没有找到':'还没有库存。点「＋ 进货」添加商品吧。')+'</div>')+
+    h += strip+'<section class="card"><div class="h">📦 库存 <small>'+stock.length+'种 · '+stockN+'件 · 成本 '+yuan(stockV)+'</small></div>'+
+      '<input class="search" id="q" placeholder="🔍 搜索商品、地点" value="'+esc(S.q)+'">'+
+      (st.length ? st.map(card).join("") : '<div class="empty"><b>📦</b>'+(q?'没有找到':'还没有库存。点「进货」添加商品吧。')+'</div>')+
       (done.length ? '<details class="done-list"'+(S.showDone||q?' open':'')+' id="doneD"><summary>✅ 已卖完 '+done.length+' ›</summary>'+done.map(card).join("")+'</details>' : '')+
     '</section>';
-  } else if(S.tab==="sale"){
-    const sf=S.sf||"all", byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
-    const list = sf==="unpaid" ? unpaid.slice().sort(byDate) : sf==="unship" ? unship.slice().sort(byDate) : mS;
-    const ttl = sf==="unpaid" ? '未收款（全部）' : sf==="unship" ? '未发货（全部）' : '本月销售';
-    h += '<section class="card"><div class="h">🧧 '+ttl+' <small>'+list.length+'笔'+(sf==="unpaid"?' · '+yuan(unpaidV):'')+'</small></div>'+
-      '<div class="filters"><button class="chip'+(sf==="all"?' on':'')+'" data-sf="all">本月全部</button><button class="chip'+(sf==="unpaid"?' on':'')+'" data-sf="unpaid">💸 未收款 '+unpaid.length+'</button><button class="chip'+(sf==="unship"?' on':'')+'" data-sf="unship">🚚 未发货 '+unship.length+'</button></div>'+
-      (list.length ? list.map(saleRow).join("")
-        : '<div class="empty"><b>🧧</b>'+(sf==="unpaid"?'没有未收款，太好了！':sf==="unship"?'都发货了 👍':'本月还没有销售记录')+'</div>')+
-    '</section>';
+  } else if(tab==="todo"){
+    h += '<section class="card"><div class="h">📝 采购清单 <small>待买 '+toBuy+'</small></div><div id="slot"></div></section>'; slot="todoPanel";
+  } else if(tab==="cust"){
+    h += '<section class="card"><div id="slot"></div></section>'; slot="custPanel";
   } else {
-    h += '<section class="card"><div class="h">💸 本月费用 <small>'+mC.length+'笔 · '+yuan(cost)+'</small></div>'+
+    const cur=S.cur||parse(t), y=cur.getFullYear(), m=cur.getMonth(), from=ds(y,m,1), to=dsOf(new Date(y,m+1,0)), inM=x=>x.date>=from&&x.date<=to;
+    const mS=sales.filter(inM), mC=costs.filter(inM).sort(byDate), mI=items.filter(inM);
+    const rev=mS.reduce((a,s)=>a+s.price,0), gross=mS.reduce((a,s)=>a+s.profit,0), cost=mC.reduce((a,c)=>a+c.cny,0), net=gross-cost;
+    const buyY=mI.reduce((a,i)=>a+i.total,0), buyN=mI.reduce((a,i)=>a+i.qty,0);
+    h += '<section class="card">'+
+      '<div class="nav"><button data-nav="-1">‹</button><div class="ttl">'+y+'年'+(m+1)+'月</div><button data-nav="1"'+(to>=t?' disabled':'')+'>›</button></div>'+
+      '<div class="sum">'+
+        '<div class="s-rev"><span>销售额</span><b>'+yshort(rev)+'</b><small>'+mS.reduce((a,s)=>a+s.qty,0)+'件</small></div>'+
+        '<div class="s-pro'+(net<0?' neg':'')+'"><span>净利润</span><b>'+sign(net)+yshort(net)+'</b><small>毛利 '+yshort(gross)+'</small></div>'+
+        '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+buyN+'件</small></div>'+
+      '</div>'+
+      (cost ? '<div class="formula">毛利 <b>'+yuan(gross)+'</b> − 费用 <b>'+yuan(cost)+'</b> = 净利润 <b class="'+(net<0?'neg':'pos')+'">'+yuan(net)+'</b></div>' : '')+
+      '<div class="stockline"><span class="pill">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></span></div>'+
+    '</section>'+
+    '<section class="card"><div class="h">✈️ 行程 <small>每趟赚多少</small></div><div id="slot"></div></section>'+
+    '<section class="card"><div class="h">💸 本月费用 <small>'+mC.length+'笔 · '+yuan(cost)+'</small></div>'+
       (mC.length ? mC.map(c=>'<button class="row" data-cost="'+esc(c.id)+'"><span class="e">'+(CICON[c.cat]||"🧾")+'</span><span class="mm"><span class="t">'+esc(c.cat)+'</span>'+
           '<span class="s">'+md(c.date)+(c.memo?' · '+esc(c.memo):'')+'</span></span>'+
           '<span class="amt"><b>'+yuan(c.cny)+'</b></span></button>').join("")
         : '<div class="empty"><b>💸</b>机票、住宿、运费等记在这里，<br>会从利润里扣除</div>')+
     '</section>';
+    slot="tripPanel";
   }
+  // 面板放回仓库，再放进当前页
+  ["todoPanel","custPanel","tripPanel"].forEach(id=>$("hold").appendChild($(id)));
   wrap.innerHTML = h;
+  if(slot) $("slot").appendChild($(slot));
+  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   drawTodo(); drawCustomer(); drawTrips();
-  const qi=$("q"); if(qi){ qi.addEventListener("input",()=>{ S.q=qi.value; const p=qi.selectionStart; render(); const n=$("q"); if(n){ n.focus(); n.setSelectionRange(p,p); } }); }
+  [["q","q"],["qs","qs"]].forEach(([id,k])=>{ const el=$(id); if(el) el.addEventListener("input",()=>{ S[k]=el.value; const p=el.selectionStart; render(); const n=$(id); if(n){ n.focus(); n.setSelectionRange(p,p); } }); });
   const dd=$("doneD"); if(dd) dd.addEventListener("toggle",()=>{ if(!S.q) S.showDone=dd.open; });
 }
+function go(tab){ S.tab=tab; lsSet("dg-tab",tab); render(); window.scrollTo(0,0); }
 
-wrap.addEventListener("click", e=>{
+function onMainClick(e){
   const g = s => e.target.closest(s);
   let b;
   if(b=g("[data-nav]")){ const c=S.cur||parse(today()); S.cur=new Date(c.getFullYear(),c.getMonth()+Number(b.dataset.nav),1); render(); return; }
   if(b=g("[data-paid]")){ togglePaid(b.dataset.paid); return; }
   if(b=g("[data-ship]")){ toggleShip(b.dataset.ship); return; }
   if(b=g("[data-buyer]")){ openCustomer(b.dataset.buyer); return; }
-  if(b=g("[data-sf]")){ S.sf=b.dataset.sf; S.tab="sale"; lsSet("dg-tab","sale"); render(); return; }
-  if(b=g("[data-tab]")){ S.tab=b.dataset.tab; if(S.tab!=="sale") S.sf="all"; lsSet("dg-tab",S.tab); render(); return; }
+  if(b=g("[data-sf]")){ S.sf=b.dataset.sf; if(S.tab!=="sale") go("sale"); else render(); return; }
+  if(b=g("[data-go]")){ go(b.dataset.go); return; }
+  if(b=g("[data-tab]")){ go(b.dataset.tab); return; }
   if(b=g("[data-add]")){ const k=b.dataset.add; if(k==="item") openItem(null); else if(k==="sale") openSale(null,null); else openCost(null); return; }
   if(b=g("[data-sell]")){ openSale(null,b.dataset.sell); return; }
   if(b=g("[data-item]")){ openItem(b.dataset.item); return; }
   if(b=g("[data-sale]")){ openSale(b.dataset.sale); return; }
   if(b=g("[data-cost]")){ openCost(b.dataset.cost); return; }
-});
+}
+wrap.addEventListener("click", e=>{ if(e.target.closest("#todoPanel,#custPanel,#tripPanel")) return; onMainClick(e); });
+document.querySelector(".dock").addEventListener("click", onMainClick);
 
 /* ===== 存储 ===== */
 async function api(method, payload){
@@ -652,7 +685,7 @@ const setTodo = (t, patch, msg) => save(Object.assign({},t.r,{note:JSON.stringif
 function drawTodo(){
   const T=todos(), open=T.filter(t=>!t.done).sort((a,b)=>a.c-b.c), done=T.filter(t=>t.done).sort((a,b)=>b.u-a.u);
   $("todoBadge").textContent = open.length || "";
-  if(!$("tModal").classList.contains("show")) return;
+  if(S.tab!=="todo") return;
   const row = t => '<div class="trow'+(t.done?' done':'')+'"><button class="tck" data-tck="'+esc(t.id)+'" aria-label="'+(t.done?'取消':'买了')+'">'+(t.done?'✓':'')+'</button>'+
     '<span class="tt" '+(t.buyer?'data-oedit':'data-tck')+'="'+esc(t.id)+'">'+(t.buyer?'<span class="otag">订单</span>':'')+esc(t.text)+(t.buyer&&t.qty>1?' ×'+t.qty:'')+
       (t.buyer?'<span class="osub">👤 '+esc(t.buyer)+(t.price?' · '+yuan(t.price):'')+(t.dep?' · 定金 '+yuan(t.dep):'')+'</span>':'')+'</span>'+
@@ -661,7 +694,6 @@ function drawTodo(){
   $("tList").innerHTML = (open.length ? open.map(row).join("") : (done.length?'':'<div class="empty"><b>📝</b>把要买的东西写下来，<br>买到了就打勾 ✓</div>'))+
     (done.length ? '<div class="tsec">✅ 已买 '+done.length+'<button type="button" id="tClear">清除已买</button></div>'+done.map(row).join("") : '');
 }
-$("todoBtn").addEventListener("click", ()=>{ $("tModal").classList.add("show"); drawTodo(); });
 $("tForm").addEventListener("submit", e=>{
   e.preventDefault(); const v=$("tIn").value.trim(); if(!v) return;
   $("tIn").value=""; save(mk("todo", null, v, today(), "", {done:false}), ""); $("tIn").focus();
@@ -670,7 +702,7 @@ $("tList").addEventListener("click", e=>{
   const g=s=>e.target.closest(s); let b;
   if(b=g("[data-oedit]")){ openOrder(b.dataset.oedit); return; }
   if(b=g("[data-tck]")){ const t=todos().find(x=>x.id===b.dataset.tck); if(t) setTodo(t,{done:!t.done}); return; }
-  if(b=g("[data-tbuy]")){ const t=todos().find(x=>x.id===b.dataset.tbuy); if(!t) return; close("tModal");
+  if(b=g("[data-tbuy]")){ const t=todos().find(x=>x.id===b.dataset.tbuy); if(!t) return;
     openItem(null, t.text, {qty:t.qty, after: async it=>{
       if(t.buyer){
         const q=Math.min(t.qty, itemOf(it).qty), paid=t.price>0 && t.dep>=t.price;
@@ -705,19 +737,19 @@ $("oDel").addEventListener("click", ()=>{ if(!oEdit || !armDel($("oDel"))) retur
 
 /* ===== 客户 ===== */
 let uName=null;
-function openCustomer(name){ uName=name||null; $("uModal").classList.add("show"); drawCustomer(); }
+function openCustomer(name){ uName=name||null; $("uq").value=""; go("cust"); }
 function drawCustomer(){
-  if(!$("uModal").classList.contains("show")) return;
-  const {sales}=data(), T=todos();
-  $("uBack").style.display = uName ? "" : "none";
+  if(S.tab!=="cust") return;
+  const {sales}=data(), T=todos(), uq=$("uq").value.trim().toLowerCase();
+  $("uBack").style.display = uName ? "" : "none"; $("uq").style.display = uName ? "none" : "";
   if(!uName){
-    $("uTitle").textContent="👥 客户";
     const m=new Map(); sales.forEach(s=>{ if(!s.buyer) return; const c=m.get(s.buyer)||{n:s.buyer,tot:0,cnt:0,owe:0,last:""}; c.tot+=s.price; c.cnt++; c.owe+=owed(s); if(s.date>c.last) c.last=s.date; m.set(s.buyer,c); });
     T.filter(t=>t.buyer&&!t.rec).forEach(t=>{ const c=m.get(t.buyer)||{n:t.buyer,tot:0,cnt:0,owe:0,last:""}; c.ord=(c.ord||0)+1; m.set(t.buyer,c); });
-    const L=[...m.values()].sort((a,b)=>b.tot-a.tot);
+    const L=[...m.values()].filter(c=>!uq||c.n.toLowerCase().includes(uq)).sort((a,b)=>b.tot-a.tot);
+    $("uTitle").textContent="👥 客户 · "+m.size;
     $("uBody").innerHTML = L.length ? L.map(c=>'<button class="pcard" data-cust="'+esc(c.n)+'"><div class="pt">👤 '+esc(c.n)+'<small>'+(c.last?md(c.last):'')+'</small></div>'+
       '<div class="kv"><div><span>共消费</span><b>'+yuan(c.tot)+'</b></div><div><span>次数</span><b>'+c.cnt+'次</b></div><div><span>'+(c.owe?'还欠':'订单')+'</span><b class="'+(c.owe?'neg':'')+'">'+(c.owe?yuan(c.owe):(c.ord||0)+'个')+'</b></div></div></button>').join("")
-      : '<div class="empty"><b>👥</b>卖出时填上买家名字，<br>这里就会出现客户</div>';
+      : '<div class="empty"><b>👥</b>'+(uq?'没有找到':'卖出时填上买家名字，<br>这里就会出现客户')+'</div>';
     return;
   }
   $("uTitle").textContent="👤 "+uName;
@@ -727,15 +759,16 @@ function drawCustomer(){
     (O.length?'<div class="tsec" style="margin-top:0">📝 待买订单 '+O.length+'</div>'+O.map(t=>'<div class="row"><span class="e">📝</span><span class="mm"><span class="t">'+esc(t.text)+(t.qty>1?' ×'+t.qty:'')+'</span><span class="s">'+(t.done?'已买到':'还没买')+(t.dep?' · 定金 '+yuan(t.dep):'')+'</span></span><span class="amt"><b>'+yuan(t.price)+'</b></span></div>').join(""):'')+
     '<div class="tsec">🧧 买过 '+L.length+'次</div>'+(L.length?L.map(saleRow).join(""):'<div class="pnote">还没有购买记录</div>');
 }
-$("uBack").addEventListener("click", ()=>{ uName=null; drawCustomer(); });
+$("uBack").addEventListener("click", ()=>{ uName=null; drawCustomer(); window.scrollTo(0,0); });
+$("uq").addEventListener("input", drawCustomer);
 $("uBody").addEventListener("click", e=>{
   const g=s=>e.target.closest(s); let b;
-  if(b=g("[data-cust]")){ uName=b.dataset.cust; drawCustomer(); return; }
+  if(b=g("[data-cust]")){ uName=b.dataset.cust; drawCustomer(); window.scrollTo(0,0); return; }
   if(b=g("[data-paid]")){ togglePaid(b.dataset.paid); return; }
   if(b=g("[data-ship]")){ toggleShip(b.dataset.ship); return; }
-  if(b=g("[data-sale]")){ close("uModal"); openSale(b.dataset.sale); return; }
+  if(b=g("[data-buyer]")){ return; }
+  if(b=g("[data-sale]")){ openSale(b.dataset.sale); return; }
 });
-$("custBtn").addEventListener("click", ()=>{ close("menuModal"); openCustomer(null); });
 
 /* ===== 行程 ===== */
 function trips(){ return S.recs.filter(r=>r.type==="trip").map(r=>({r, id:r.id, name:r.title, from:r.date, to:r.place||""})).sort((a,b)=>a.from<b.from?1:-1); }
@@ -746,7 +779,7 @@ function tripStats(tr){
   return {buy, n:I.reduce((a,i)=>a+i.qty,0), rev, gross, cost, net:gross-cost, left:I.reduce((a,i)=>a+i.left,0), leftV:I.reduce((a,i)=>a+i.left*i.cost,0), owe:Sx.reduce((a,s)=>a+owed(s),0)};
 }
 function drawTrips(){
-  if(!$("vModal").classList.contains("show")) return;
+  if(S.tab!=="stat") return;
   const L=trips();
   $("vBody").innerHTML = '<button class="addbig" id="wNew">＋ 新行程</button>'+(L.length ? L.map(tr=>{ const st=tripStats(tr);
     return '<button class="pcard" data-trip="'+esc(tr.id)+'"><div class="pt">✈️ '+esc(tr.name)+'<small>'+md(tr.from)+' – '+(tr.to?md(tr.to):'进行中')+'</small></div>'+
@@ -769,7 +802,6 @@ $("wForm").addEventListener("submit", e=>{
   close("wModal"); save(mk("trip", wEdit?wEdit.r:null, name, from, to, {}), wEdit?"已修改":"行程已添加 ✈️");
 });
 $("wDel").addEventListener("click", ()=>{ if(!wEdit || !armDel($("wDel"))) return; close("wModal"); remove([wEdit.id],"已删除"); });
-$("tripBtn").addEventListener("click", ()=>{ close("menuModal"); $("vModal").classList.add("show"); drawTrips(); });
 
 /* ===== 菜单 ===== */
 $("menuBtn").addEventListener("click", ()=>{ $("logoutBtn").style.display=DEMO?"none":""; $("menuModal").classList.add("show"); });
