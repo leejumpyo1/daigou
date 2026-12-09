@@ -133,6 +133,29 @@ details.done-list summary::-webkit-details-marker{display:none}
 .loader div{font-weight:800;color:var(--sub);font-size:.95rem}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){.loader img{animation:none}}
+.topbtn{position:relative}
+.badge{position:absolute;top:-4px;right:-4px;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border-radius:999px;background:var(--red);color:#fff;font-size:.7rem;font-weight:800;line-height:1.15rem;text-align:center}
+.badge:empty{display:none}
+.sgrp{display:flex;gap:.45rem;align-items:flex-start;margin-top:.45rem}
+.sgrp>b{flex:none;width:3.1rem;font-size:.75rem;color:var(--faint);padding-top:.38rem}
+.sgrp .tags{margin-top:0;flex:1}
+.tmodal{min-height:70vh;display:flex;flex-direction:column}
+.thead{display:flex;align-items:center;margin-bottom:.8rem}.thead h3{margin:0;flex:1}
+.xbtn{border:0;background:var(--bg);width:2.3rem;height:2.3rem;border-radius:11px;font-size:1rem}
+.tadd{display:flex;gap:.5rem;margin-bottom:.8rem}
+.tadd input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:#FAFBFC;outline:none;font-size:16px}
+.tadd input:focus{border-color:var(--or);background:#fff}
+.tadd button{border:0;background:var(--or);color:#fff;font-weight:800;border-radius:12px;padding:0 1.1rem;font-size:1rem}
+.trow{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid #F2F4F6}
+.tck{flex:none;width:1.7rem;height:1.7rem;border-radius:9px;border:2px solid var(--line);background:#fff;color:#fff;font-weight:900;font-size:.95rem;line-height:1;display:grid;place-items:center;padding:0}
+.trow.done .tck{background:var(--green);border-color:var(--green)}
+.tt{flex:1;min-width:0;font-size:1.02rem;font-weight:600;overflow-wrap:anywhere;cursor:pointer}
+.trow.done .tt{color:var(--faint);text-decoration:line-through;font-weight:500}
+.tbuy{flex:none;border:0;background:var(--bg);color:var(--ink);border-radius:9px;padding:.35rem .6rem;font-size:.8rem;font-weight:800}
+.tdel{flex:none;border:0;background:none;color:var(--faint);font-size:1rem;width:2rem;height:2rem;border-radius:9px}
+.tdel.arm{background:var(--red);color:#fff;width:auto;padding:0 .55rem;font-size:.8rem;font-weight:800}
+.tsec{font-size:.8rem;font-weight:800;color:var(--sub);margin:1rem 0 .1rem;display:flex;align-items:center}
+.tsec button{margin-left:auto;border:0;background:none;color:var(--red);font-weight:700;font-size:.8rem}
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
@@ -142,6 +165,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <header class="top"><div class="top-in">
   <div class="brand"><img src="icon-180.png" alt="" class="logo">王大胆买手<small id="demoTag" hidden>演示</small></div>
+  <button class="iconbtn topbtn" id="todoBtn" aria-label="采购清单">📝<span class="badge" id="todoBadge"></span></button>
   <button class="iconbtn" id="menuBtn" aria-label="菜单">⋯</button>
 </div></header>
 <div class="status" id="status"></div>
@@ -159,7 +183,7 @@ details.done-list summary::-webkit-details-marker{display:none}
     </div>
     <div class="calc" id="iCalc"></div>
     <div class="f"><label for="iShop">购买地点</label><input id="iShop" maxlength="30" placeholder="例：Olive Young 明洞店">
-      <div class="tags" id="iShops"></div></div>
+      <div id="iShops"></div></div>
     <div class="f"><label for="iDate">购买日期</label><input id="iDate" type="date"></div>
     <div class="f"><label for="iMemo">备注</label><input id="iMemo" maxlength="60" placeholder="选填"></div>
     <div class="btns"><button type="button" class="del" id="iDel">删除</button><button type="button" class="cancel" data-close>取消</button><button type="submit" class="save">保存</button></div>
@@ -220,6 +244,14 @@ details.done-list summary::-webkit-details-marker{display:none}
   </form>
 </div>
 
+<div class="back" id="tModal">
+  <div class="modal tmodal">
+    <div class="thead"><h3>📝 采购清单</h3><button type="button" class="xbtn" data-close aria-label="关闭">✕</button></div>
+    <form class="tadd" id="tForm" autocomplete="off"><input id="tIn" maxlength="60" placeholder="添加要买的东西…"><button type="submit">添加</button></form>
+    <div id="tList"></div>
+  </div>
+</div>
+
 <div class="loader" id="loader"><img src="loading.png" alt=""><div>正在更新…</div></div>
 <div class="toast" id="toast"></div>
 
@@ -228,7 +260,12 @@ details.done-list summary::-webkit-details-marker{display:none}
 const API_URL = "https://script.google.com/macros/s/AKfycbw6o26L9xuh3A8aF0L2FBQYY0s2pFWrwesh6tqvFCejGviIU6mbHqPTgvyZqi5cUhTgkA/exec";   // Apps Script 网页应用地址
 const DEMO = !/^https:\/\/script\.google\.com\//.test(API_URL);
 
-const SHOPS = ["Coupang","Daiso","Olive Young","阿潘国人店","爱宝客免税店","百货商场","国人店","晶钰国人店","乐天免税店","日上免税店","市场","现代免税店","新罗免税店","新世界免税店","药妆店"];
+// 购买地点：分组 + 按使用次数自动排序。 [按钮文字, 保存的名称, 也算作这家的旧写法...]
+const SHOP_GROUPS = [
+  ["国人店", [["国人店","国人店"],["晶钰","晶钰国人店","晶钰家"],["阿潘","阿潘国人店"],["泫艺家","泫艺家（国人店）"]]],
+  ["免税店", [["现代","现代免税店"],["新世界","新世界免税店"],["乐天","乐天免税店"],["新罗","新罗免税店"],["日上","日上免税店"],["爱宝客","爱宝客免税店"]]],
+  ["其他",   [["乐天百货","乐天百货"],["Olive Young","Olive Young"],["Daiso","Daiso"],["Coupang","Coupang"],["百货商场","百货商场"],["市场","市场"],["药妆店","药妆店"]]]
+];
 const CHANNELS = ["微信","小红书","闲鱼","淘宝","抖音","朋友"];
 const CCATS = [["✈️","机票"],["🏨","住宿"],["📦","快递运费"],["🧳","行李超重"],["🛃","关税"],["🚕","交通"],["🍜","餐饮"],["🧾","其他"]];
 const CICON = Object.fromEntries(CCATS.map(([e,n])=>[n,e]));
@@ -250,7 +287,7 @@ const jp = s => { try{ return JSON.parse(s||"{}")||{}; }catch(e){ return {}; } }
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const lsGet = (k,d) => { try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } };
 const lsSet = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
-function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
+function toast(m){ if(!m) return; const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
 function setStatus(m){ $("status").textContent=m||""; }
 
 /* ===== 状态 ===== */
@@ -338,6 +375,7 @@ function render(){
     '</section>';
   }
   wrap.innerHTML = h;
+  drawTodo();
   const qi=$("q"); if(qi){ qi.addEventListener("input",()=>{ S.q=qi.value; const p=qi.selectionStart; render(); const n=$("q"); if(n){ n.focus(); n.setSelectionRange(p,p); } }); }
   const dd=$("doneD"); if(dd) dd.addEventListener("toggle",()=>{ if(!S.q) S.showDone=dd.open; });
 }
@@ -413,7 +451,20 @@ function tagRow(box, list, input){
 }
 function armDel(btn, label){ if(btn.classList.contains("arm")) return true; btn.classList.add("arm"); btn.textContent=label||"再按一次删除"; return false; }
 function resetDel(btn, show){ btn.style.display=show?"":"none"; btn.classList.remove("arm"); btn.textContent="删除"; }
-const syncShop = tagRow("iShops", SHOPS, "iShop");
+function shopCount(full, alias){
+  const names=[full].concat(alias), {items}=data();
+  return items.filter(i=>names.some(n=>i.shop===n || (n.length>=4 && i.shop.startsWith(n)))).length;
+}
+function drawShops(){
+  $("iShops").innerHTML = SHOP_GROUPS.map(([g,list])=>{
+    const L=list.map((x,k)=>({label:x[0], full:x[1], n:shopCount(x[1],x.slice(2)), k})).sort((a,b)=>b.n-a.n||a.k-b.k);
+    return '<div class="sgrp"><b>'+g+'</b><div class="tags">'+L.map(x=>'<button type="button" data-full="'+esc(x.full)+'">'+esc(x.label)+'</button>').join("")+'</div></div>';
+  }).join("");
+  syncShop();
+}
+function syncShop(){ const v=$("iShop").value.trim(); $("iShops").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.full===v)); }
+$("iShops").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; $("iShop").value = $("iShop").value.trim()===b.dataset.full ? "" : b.dataset.full; syncShop(); });
+$("iShop").addEventListener("input",syncShop);
 const syncCh = tagRow("sChs", CHANNELS, "sCh");
 
 /* ===== 进货 ===== */
@@ -422,13 +473,13 @@ function iCalc(){
   const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), t=u*q;
   $("iCalc").innerHTML = u && q>1 ? '合计 <b>'+yuan(t)+'</b>' : '';
 }
-function openItem(id){
+function openItem(id, presetName){
   const r=id?S.recs.find(x=>x.id===id):null, i=r?itemOf(r):null; iEdit=r;
   $("iTitle").textContent = i?"修改商品":"进货";
-  $("iName").value=i?i.name:""; $("iQty").value=i?i.qty:"1";
+  $("iName").value=i?i.name:(presetName||""); $("iQty").value=i?i.qty:"1";
   $("iUnit").value=i?Math.round(i.unit*100)/100:"";
   $("iShop").value=i?i.shop:lsGet("dg-shop",""); $("iDate").value=i?i.date:today(); $("iMemo").value=i?i.memo:"";
-  syncShop(); resetDel($("iDel"), !!r); iCalc(); $("iModal").classList.add("show"); if(!r) setTimeout(()=>$("iName").focus(),60);
+  drawShops(); resetDel($("iDel"), !!r); iCalc(); $("iModal").classList.add("show"); if(!r) setTimeout(()=>$(presetName?"iUnit":"iName").focus(),60);
 }
 $("iForm").addEventListener("submit", e=>{
   e.preventDefault();
@@ -506,6 +557,32 @@ $("cForm").addEventListener("submit", e=>{
 });
 $("cDel").addEventListener("click", ()=>{ if(!cEdit || !armDel($("cDel"))) return; close("cModal"); remove([cEdit.id],"已删除"); });
 function calcAll(){ iCalc(); sCalc(); }
+
+/* ===== 采购清单 ===== */
+function todos(){ return S.recs.filter(r=>r.type==="todo").map(r=>({r, id:r.id, text:r.title, done:!!jp(r.note).done, c:r.createdAt||0, u:r.updatedAt||0})); }
+function drawTodo(){
+  const T=todos(), open=T.filter(t=>!t.done).sort((a,b)=>a.c-b.c), done=T.filter(t=>t.done).sort((a,b)=>b.u-a.u);
+  $("todoBadge").textContent = open.length || "";
+  if(!$("tModal").classList.contains("show")) return;
+  const row = t => '<div class="trow'+(t.done?' done':'')+'"><button class="tck" data-tck="'+esc(t.id)+'" aria-label="'+(t.done?'取消':'买了')+'">'+(t.done?'✓':'')+'</button>'+
+    '<span class="tt" data-tck="'+esc(t.id)+'">'+esc(t.text)+'</span>'+
+    (t.done?'<button class="tbuy" data-tbuy="'+esc(t.id)+'">记进货</button>':'')+
+    '<button class="tdel" data-tdel="'+esc(t.id)+'" aria-label="删除">✕</button></div>';
+  $("tList").innerHTML = (open.length ? open.map(row).join("") : (done.length?'':'<div class="empty"><b>📝</b>把要买的东西写下来，<br>买到了就打勾 ✓</div>'))+
+    (done.length ? '<div class="tsec">✅ 已买 '+done.length+'<button type="button" id="tClear">清除已买</button></div>'+done.map(row).join("") : '');
+}
+$("todoBtn").addEventListener("click", ()=>{ $("tModal").classList.add("show"); drawTodo(); });
+$("tForm").addEventListener("submit", e=>{
+  e.preventDefault(); const v=$("tIn").value.trim(); if(!v) return;
+  $("tIn").value=""; save(mk("todo", null, v, today(), "", {done:false}), ""); $("tIn").focus();
+});
+$("tList").addEventListener("click", e=>{
+  const g=s=>e.target.closest(s); let b;
+  if(b=g("[data-tck]")){ const t=todos().find(x=>x.id===b.dataset.tck); if(t) save(Object.assign({},t.r,{note:JSON.stringify({done:!t.done}),updatedAt:Date.now()}), ""); return; }
+  if(b=g("[data-tbuy]")){ const t=todos().find(x=>x.id===b.dataset.tbuy); if(t){ close("tModal"); openItem(null, t.text); } return; }
+  if(b=g("[data-tdel]")){ if(!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent="删除?"; setTimeout(()=>{ b.classList.remove("arm"); b.textContent="✕"; },2500); return; } remove([b.dataset.tdel], ""); return; }
+  if(b=g("#tClear")){ const ids=todos().filter(t=>t.done).map(t=>t.id); if(!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent="再按一次清除"; return; } remove(ids, "已清除"); return; }
+});
 
 /* ===== 菜单 ===== */
 $("menuBtn").addEventListener("click", ()=>{ $("logoutBtn").style.display=DEMO?"none":""; $("menuModal").classList.add("show"); });
