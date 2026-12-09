@@ -226,7 +226,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 const API_URL = "https://script.google.com/macros/s/AKfycbw6o26L9xuh3A8aF0L2FBQYY0s2pFWrwesh6tqvFCejGviIU6mbHqPTgvyZqi5cUhTgkA/exec";   // Apps Script 网页应用地址
 const DEMO = !/^https:\/\/script\.google\.com\//.test(API_URL);
 
-const SHOPS = ["Coupang","Daiso 大创","Olive Young","阿潘国人店","百货商场","国人店","晶钰国人店","免税店","市场","药妆店"];
+const SHOPS = ["Coupang","Daiso","Olive Young","阿潘国人店","百货商场","晶钰国人店","免税店","市场","药妆店"];
 const CHANNELS = ["微信","小红书","闲鱼","淘宝","抖音","朋友"];
 const CCATS = [["✈️","机票"],["🏨","住宿"],["📦","快递运费"],["🧳","行李超重"],["🛃","关税"],["🚕","交通"],["🍜","餐饮"],["🧾","其他"]];
 const CICON = Object.fromEntries(CCATS.map(([e,n])=>[n,e]));
@@ -537,7 +537,7 @@ function demoData(){
   const sa=(n,id,qty,price,buyer,ch,paid)=>{ const i=out.find(x=>x.id===id); const r=mk("sale",null,i.title,D(n),id,{qty,price,buyer,ch,paid,memo:""}); r.id="s"+out.length; out.push(r); };
   const co=(n,cat,amt,cur,memo)=>{ const r=mk("cost",null,cat,D(n),"",{amt,memo}); r.id="c"+out.length; out.push(r); };
   const a=it(40,"雪花秀 润燥精华 60ml",6,490,"免税店"), b=it(40,"Medicube 胶原蛋白面霜",10,115,"Olive Young"), c=it(39,"Anua 魚腥草 爽肤水 250ml",12,82.5,"Olive Young");
-  const d=it(5,"Torriden 玻尿酸精华",15,69.5,"Olive Young",150), e=it(5,"Dr.G 防晒霜 50ml",20,49.5,"Olive Young"), f=it(4,"Daiso 化妆刷套装",10,25,"Daiso 大创"), g=it(4,"Mediheal 面膜 10片装",15,37.5,"Coupang");
+  const d=it(5,"Torriden 玻尿酸精华",15,69.5,"Olive Young",150), e=it(5,"Dr.G 防晒霜 50ml",20,49.5,"Olive Young"), f=it(4,"Daiso 化妆刷套装",10,25,"Daiso"), g=it(4,"Mediheal 面膜 10片装",15,37.5,"Coupang");
   co(41,"机票",1600,"cny","上海→仁川 往返"); co(38,"行李超重",400,"cny","");
   sa(35,a,2,1180,"小王","微信",true); sa(33,b,4,620,"","小红书",true); sa(30,c,5,450,"李姐","微信",true); sa(28,a,1,600,"阿美","朋友",true); sa(25,b,3,480,"","闲鱼",true);
   co(5,"机票",1450,"cny","上海→仁川 往返"); co(4,"住宿",900,"cny","明洞 3晚"); co(2,"快递运费",65,"cny","顺丰");
