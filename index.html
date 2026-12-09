@@ -51,13 +51,14 @@ input,select,textarea{font:inherit;color:inherit}
 .pill b{color:var(--ink)}
 .pill.warn{background:var(--red-bg);color:var(--red)} .pill.warn b{color:var(--red)}
 
-.adds{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:.5rem}
+.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .adds button{border:0;border-radius:16px;padding:.95rem .4rem;font-size:1.05rem;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;gap:.4rem;line-height:1}
 .adds .ic{width:1.25em;height:1.25em;flex:none}
 .a-buy{background:#191F28;color:#fff} .a-sell{background:var(--or);color:#fff} .a-cost{background:#fff;color:var(--ink)}
 
-.seg{display:flex;background:#E5E8EB;border-radius:12px;padding:3px}
-.seg button{flex:1;border:0;background:transparent;padding:.5rem .4rem;border-radius:10px;font-size:.95rem;font-weight:700;color:var(--sub)}
+.seg{display:flex;background:#E5E8EB;border-radius:16px;padding:3px}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.seg button{flex:1;border:0;background:transparent;padding:.5rem .4rem;border-radius:13px;font-size:.95rem;font-weight:700;color:var(--sub)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .seg button em{font-style:normal;font-size:.78rem;color:var(--faint);margin-left:.2rem}
 
