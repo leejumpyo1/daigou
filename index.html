@@ -156,7 +156,6 @@ details.done-list summary::-webkit-details-marker{display:none}
       <div class="f"><label for="iQty">数量</label><input id="iQty" class="num" inputmode="numeric" value="1"></div>
       <div class="f"><label for="iUnit">单价（¥）</label><input id="iUnit" class="num dec" inputmode="decimal" placeholder="0"></div>
     </div>
-    <div class="f"><label for="iExtra">其他费用（合计 ¥）</label><input id="iExtra" class="num dec" inputmode="decimal" placeholder="0"></div>
     <div class="calc" id="iCalc"></div>
     <div class="f"><label for="iShop">购买地点</label><input id="iShop" maxlength="30" placeholder="例：Olive Young 明洞店">
       <div class="tags" id="iShops"></div></div>
@@ -419,14 +418,14 @@ const syncCh = tagRow("sChs", CHANNELS, "sCh");
 /* ===== 进货 ===== */
 let iEdit=null;
 function iCalc(){
-  const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), x=numOf($("iExtra")), t=u*q+x;
-  $("iCalc").innerHTML = u ? '合计 <b>'+yuan(t)+'</b>'+(q>1||x?' · 每件成本 <b>'+yuan(t/q)+'</b>':'') : '';
+  const q=Math.max(1,numOf($("iQty"))), u=numOf($("iUnit")), t=u*q;
+  $("iCalc").innerHTML = u && q>1 ? '合计 <b>'+yuan(t)+'</b>' : '';
 }
 function openItem(id){
   const r=id?S.recs.find(x=>x.id===id):null, i=r?itemOf(r):null; iEdit=r;
   $("iTitle").textContent = i?"修改商品":"进货";
   $("iName").value=i?i.name:""; $("iQty").value=i?i.qty:"1";
-  $("iUnit").value=i?Math.round(i.unit*100)/100:""; $("iExtra").value=i&&i.extra?Math.round(i.extra*100)/100:"";
+  $("iUnit").value=i?Math.round(i.unit*100)/100:"";
   $("iShop").value=i?i.shop:lsGet("dg-shop",""); $("iDate").value=i?i.date:today(); $("iMemo").value=i?i.memo:"";
   syncShop(); resetDel($("iDel"), !!r); iCalc(); $("iModal").classList.add("show"); if(!r) setTimeout(()=>$("iName").focus(),60);
 }
@@ -437,7 +436,7 @@ $("iForm").addEventListener("submit", e=>{
   const qty=Math.max(1,Math.round(numOf($("iQty")))), shop=$("iShop").value.trim();
   if(iEdit){ const sold=data().byId[iEdit.id].sold; if(qty<sold){ toast("已经卖出 "+sold+" 件，数量不能少于 "+sold); return; } }
   if(shop) lsSet("dg-shop",shop);
-  const doc=mk("item", iEdit, name, $("iDate").value, shop, {qty, price:unit, extra:numOf($("iExtra")), memo:$("iMemo").value.trim()});
+  const doc=mk("item", iEdit, name, $("iDate").value, shop, {qty, price:unit, memo:$("iMemo").value.trim()});
   close("iModal"); save(doc, iEdit?"已修改":"进货已记录 📦");
 });
 $("iDel").addEventListener("click", ()=>{
