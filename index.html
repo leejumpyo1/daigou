@@ -52,7 +52,8 @@ input,select,textarea{font:inherit;color:inherit}
 .pill.warn{background:var(--red-bg);color:var(--red)} .pill.warn b{color:var(--red)}
 
 .adds{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:.5rem}
-.adds button{border:0;border-radius:16px;padding:.95rem .4rem;font-size:1.05rem;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.adds button{border:0;border-radius:16px;padding:.95rem .4rem;font-size:1.05rem;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;gap:.4rem;line-height:1}
+.adds .ic{width:1.25em;height:1.25em;flex:none}
 .a-buy{background:#191F28;color:#fff} .a-sell{background:var(--or);color:#fff} .a-cost{background:#fff;color:var(--ink)}
 
 .seg{display:flex;background:#E5E8EB;border-radius:12px;padding:3px}
@@ -297,11 +298,11 @@ function render(){
     '<div class="stockline"><button class="pill" data-tab="stock">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></button>'+
       (unpaid.length ? '<button class="pill warn" data-unpaid="1">💸 未收款 <b>'+yuan(unpaidV)+'</b> · '+unpaid.length+'笔</button>' : '')+'</div>'+
   '</section>'+
-  '<div class="adds"><button class="a-cost" data-add="cost">💸 费用</button><button class="a-buy" data-add="item">＋ 进货</button><button class="a-sell" data-add="sale">🧧 卖出</button></div>'+
+  '<div class="adds"><button class="a-cost" data-add="cost"><span>💸</span>费用</button><button class="a-buy" data-add="item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M12 6.5v11M6.5 12h11" stroke="#191F28" stroke-width="2.6" stroke-linecap="round"/></svg>进货</button><button class="a-sell" data-add="sale"><span>🧧</span>卖出</button></div>'+
   '<div class="seg" id="tabs">'+
+    '<button data-tab="cost"'+(S.tab==="cost"?' class="on"':'')+'>费用<em>'+mC.length+'</em></button>'+
     '<button data-tab="stock"'+(S.tab==="stock"?' class="on"':'')+'>库存<em>'+stock.length+'</em></button>'+
     '<button data-tab="sale"'+(S.tab==="sale"?' class="on"':'')+'>销售<em>'+mS.length+'</em></button>'+
-    '<button data-tab="cost"'+(S.tab==="cost"?' class="on"':'')+'>费用<em>'+mC.length+'</em></button>'+
   '</div>';
 
   if(S.tab==="stock"){
