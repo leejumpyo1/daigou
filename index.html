@@ -51,7 +51,7 @@ input,select,textarea{font:inherit;color:inherit}
 .pill b{color:var(--ink)}
 .pill.warn{background:var(--red-bg);color:var(--red)} .pill.warn b{color:var(--red)}
 
-.adds{display:grid;grid-template-columns:1fr 1fr .8fr;gap:.5rem}
+.adds{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:.5rem}
 .adds button{border:0;border-radius:16px;padding:.95rem .4rem;font-size:1.05rem;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .a-buy{background:#191F28;color:#fff} .a-sell{background:var(--or);color:#fff} .a-cost{background:#fff;color:var(--ink)}
 
@@ -297,7 +297,7 @@ function render(){
     '<div class="stockline"><button class="pill" data-tab="stock">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></button>'+
       (unpaid.length ? '<button class="pill warn" data-unpaid="1">💸 未收款 <b>'+yuan(unpaidV)+'</b> · '+unpaid.length+'笔</button>' : '')+'</div>'+
   '</section>'+
-  '<div class="adds"><button class="a-buy" data-add="item">＋ 进货</button><button class="a-sell" data-add="sale">🧧 卖出</button><button class="a-cost" data-add="cost">💸 费用</button></div>'+
+  '<div class="adds"><button class="a-cost" data-add="cost">💸 费用</button><button class="a-buy" data-add="item">＋ 进货</button><button class="a-sell" data-add="sale">🧧 卖出</button></div>'+
   '<div class="seg" id="tabs">'+
     '<button data-tab="stock"'+(S.tab==="stock"?' class="on"':'')+'>库存<em>'+stock.length+'</em></button>'+
     '<button data-tab="sale"'+(S.tab==="sale"?' class="on"':'')+'>销售<em>'+mS.length+'</em></button>'+
