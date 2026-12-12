@@ -196,6 +196,25 @@ details.done-list summary::-webkit-details-marker{display:none}
 .srow .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:.25rem}
 .srow .money{font-size:.95rem;font-weight:800;white-space:nowrap;cursor:pointer}
 .srow .money small{font-size:.75rem;margin-left:.3rem}
+.due{border:1.5px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--or-bg);color:var(--or);font-weight:800;min-height:2.85rem}
+.f input.num{cursor:pointer;caret-color:transparent}
+.f input.num.act{border-color:var(--or);background:#fff;box-shadow:0 0 0 3px rgba(255,111,15,.15)}
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:80;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:.6rem .7rem calc(.7rem + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .18s}
+.pad.show{transform:none}
+.pad-in{max-width:560px;margin:0 auto}
+.pad-top{display:flex;align-items:center;gap:.5rem;padding:.1rem .2rem .5rem}
+.pad-top b{font-size:.85rem;color:var(--sub);flex:1}
+.pad-top button{border:0;background:var(--bg);border-radius:9px;width:2.2rem;height:2.2rem;font-size:.95rem}
+.pad-disp{background:linear-gradient(90deg,#FF8A3D,#FF6F0F);color:#fff;border-radius:14px;padding:.45rem .9rem;text-align:right;margin-bottom:.5rem}
+.pad-disp small{display:block;min-height:1.1rem;font-size:.85rem;opacity:.85}
+.pad-disp div{font-size:1.9rem;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.pad-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.pad-keys button{border:0;border-radius:12px;background:var(--bg);font-size:1.3rem;font-weight:700;height:3rem}
+.pad-keys .op{background:#FFF4E5;color:#E8890C}
+.pad-keys .c{background:var(--red-bg);color:var(--red)}
+.pad-keys .eq{background:var(--green);color:#fff}
+.pad-keys .w2{grid-column:span 2}
+.pad-keys .ok{grid-column:span 5;background:var(--or);color:#fff;font-size:1.1rem;font-weight:800}
 .toast{position:fixed;left:50%;bottom:calc(10rem + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
@@ -246,8 +265,12 @@ details.done-list summary::-webkit-details-marker{display:none}
     <h3 id="sTitle">🧧 卖出</h3>
     <div class="f"><label for="sItem">商品</label><select id="sItem"></select></div>
     <div class="r2">
-      <div class="f"><label for="sPrice">售价（合计 ¥）</label><input id="sPrice" class="num dec" inputmode="decimal" placeholder="0"></div>
       <div class="f"><label for="sQty">数量</label><input id="sQty" class="num" inputmode="numeric" value="1"></div>
+      <div class="f"><label for="sPrice">售价（合计 ¥）</label><input id="sPrice" class="num dec" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div class="r2">
+      <div class="f"><label for="sDisc">给客户优惠（¥）</label><input id="sDisc" class="num dec" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label>应收</label><div class="due" id="sDue">¥0</div></div>
     </div>
     <div class="calc" id="sCalc"></div>
     <div class="r2">
@@ -340,6 +363,18 @@ details.done-list summary::-webkit-details-marker{display:none}
   </form>
 </div>
 
+<div class="pad" id="pad" aria-hidden="true"><div class="pad-in">
+  <div class="pad-top"><b id="padLabel"></b><button type="button" id="padX" aria-label="关闭">✕</button></div>
+  <div class="pad-disp"><small id="padExpr"></small><div id="padVal">0</div></div>
+  <div class="pad-keys" id="padKeys">
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="÷">÷</button><button type="button" class="c" data-k="C">C</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="×">×</button><button type="button" class="op" data-k="del">⌫</button>
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="op" data-k="−">−</button><button type="button" data-k=".">.</button>
+    <button type="button" class="w2" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" class="op" data-k="+">+</button><button type="button" class="eq" data-k="=">=</button>
+    <button type="button" class="ok" data-k="ok">确定</button>
+  </div>
+</div></div>
+
 <div class="loader" id="loader"><img src="loading.png" alt=""><div>正在更新…</div></div>
 <div class="toast" id="toast"></div>
 
@@ -388,7 +423,7 @@ function itemOf(r){ const j=jp(r.note); const qty=Math.max(1,Number(j.qty)||1);
   // 旧数据（韩元+汇率）自动换算成人民币
   const k = j.price!=null ? 1 : (Number(j.rate)||200), unit=(j.price!=null?Number(j.price):Number(j.unit))/k||0, extra=(Number(j.extra)||0)/k;
   const total=unit*qty+extra; return {id:r.id, name:r.title, date:r.date, shop:r.place||"", qty, unit, extra, memo:j.memo||"", total, cost:total/qty}; }
-function saleOf(r){ const j=jp(r.note); return {id:r.id, item:r.place, name:r.title, date:r.date, qty:Math.max(1,Number(j.qty)||1), price:Number(j.price)||0,
+function saleOf(r){ const j=jp(r.note), list=Number(j.price)||0, disc=Number(j.disc)||0; return {id:r.id, item:r.place, name:r.title, date:r.date, qty:Math.max(1,Number(j.qty)||1), list, disc, price:Math.max(0,list-disc),
   buyer:j.buyer||"", ch:j.ch||"", paid:j.paid!==false, dep:Number(j.dep)||0, ship:j.ship!==false, track:j.track||"", memo:j.memo||""}; }
 const owed = s => s.paid ? 0 : Math.max(0, s.price - s.dep);
 function costOf(r){ const j=jp(r.note); const amt=Number(j.amt)||0;
@@ -405,7 +440,7 @@ function data(){
 /* ===== 画面 ===== */
 function saleRow(s){
   return '<div class="srow"><span class="mm" data-sale="'+esc(s.id)+'"><span class="t">'+esc(s.name)+(s.qty>1?' ×'+s.qty:'')+'</span>'+
-    '<span class="s">'+md(s.date)+(s.buyer?' · <span class="buyer" data-buyer="'+esc(s.buyer)+'">'+esc(s.buyer)+'</span>':'')+(s.track?' · 📦'+esc(s.track):'')+(s.memo?' · '+esc(s.memo):'')+'</span></span>'+
+    '<span class="s">'+md(s.date)+(s.buyer?' · <span class="buyer" data-buyer="'+esc(s.buyer)+'">'+esc(s.buyer)+'</span>':'')+(s.disc?' · 优惠'+yuan(s.disc):'')+(s.track?' · 📦'+esc(s.track):'')+(s.memo?' · '+esc(s.memo):'')+'</span></span>'+
     '<span class="rt"><span class="money" data-sale="'+esc(s.id)+'">'+yuan(s.price)+'<small class="'+(s.profit>=0?'pos':'neg')+'">'+sign(s.profit)+yuan(s.profit)+'</small></span>'+
     '<span class="chips2"><button class="paid '+(s.paid?'yes':'no')+'" data-paid="'+esc(s.id)+'">'+(s.paid?'已收':(s.dep?'欠'+yuan(owed(s)):'未收'))+'</button>'+
     '<button class="ship '+(s.ship?'yes':'no')+'" data-ship="'+esc(s.id)+'">'+(s.ship?'已发':'未发')+'</button></span></span></div>';
@@ -552,7 +587,67 @@ document.querySelectorAll(".back").forEach(bk=>{
   bk.addEventListener("click", e=>{ if(bk.id!=="login" && (e.target===bk || e.target.closest("[data-close]"))) bk.classList.remove("show"); });
 });
 function fmtNum(el){ const raw=String(el.value).replace(/[^\d]/g,""); el.value = raw ? Number(raw).toLocaleString("ko-KR") : ""; }
-document.querySelectorAll(".num").forEach(el=>el.addEventListener("input",()=>{ if(!el.classList.contains("dec")) fmtNum(el); calcAll(); }));
+document.querySelectorAll(".num").forEach(el=>{
+  el.readOnly=true; el.setAttribute("inputmode","none");
+  el.addEventListener("input",()=>{ if(!el.classList.contains("dec")) fmtNum(el); calcAll(); });
+  el.addEventListener("focus",()=>openPad(el));
+  el.addEventListener("click",()=>openPad(el));
+});
+/* ===== 自带数字键盘（不弹出手机键盘） ===== */
+let padEl=null, padEx="", padFresh=false;
+const isOp = c => "+−×÷".includes(c);
+function padEval(ex){
+  const t=ex.replace(/[+−×÷]$/,"").match(/\d*\.?\d+|\d+\.|[+−×÷]/g); if(!t) return 0;
+  const nums=[], ops=[]; let cur=null;
+  t.forEach(x=>{ if(isOp(x)) ops.push(x); else nums.push(parseFloat(x)); });
+  // 先乘除后加减
+  const n=[nums[0]||0], o=[];
+  ops.forEach((op,i)=>{ const v=nums[i+1]; if(v==null) return; if(op==="×") n[n.length-1]*=v; else if(op==="÷") n[n.length-1]= v? n[n.length-1]/v : 0; else { o.push(op); n.push(v); } });
+  let r=n[0]; o.forEach((op,i)=>{ r = op==="+" ? r+n[i+1] : r-n[i+1]; });
+  return Math.round(r*100)/100;
+}
+function padShow(){
+  const v=padEval(padEx), hasOp=/[+−×÷]/.test(padEx.replace(/^−/,""));
+  $("padExpr").textContent = hasOp ? padEx+" =" : "";
+  $("padVal").textContent = (padEl&&padEl.classList.contains("dec")?"¥":"")+(padEx===""?"0":v.toLocaleString("zh-CN",{maximumFractionDigits:2}));
+  if(padEl){ const out=Math.max(0, padEl.classList.contains("dec")? v : Math.round(v));
+    padEl.value = padEx==="" ? "" : (padEl.classList.contains("dec") ? String(out) : out.toLocaleString("ko-KR"));
+    calcAll(); }
+}
+function openPad(el){
+  if(padEl===el && $("pad").classList.contains("show")) return;
+  if(padEl) padEl.classList.remove("act");
+  padEl=el; el.classList.add("act"); el.blur();
+  const lb=el.closest(".f")&&el.closest(".f").querySelector("label"); $("padLabel").textContent = lb?lb.textContent:"";
+  padEx = String(numOf(el)||""); padFresh=true;
+  $("pad").querySelector('[data-k="."]').disabled = !el.classList.contains("dec");
+  padShow(); $("pad").classList.add("show");
+  const m=el.closest(".modal"); if(m){ m.style.paddingBottom=($("pad").offsetHeight+16)+"px"; setTimeout(()=>el.scrollIntoView({block:"center",behavior:"smooth"}),30); }
+}
+function closePad(){
+  if(!padEl) return; padEl.classList.remove("act");
+  const m=padEl.closest(".modal"); if(m) m.style.paddingBottom="";
+  padEl=null; $("pad").classList.remove("show");
+}
+$("padKeys").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b||!padEl) return; const k=b.dataset.k;
+  if(k==="ok"){ closePad(); return; }
+  if(k==="C"){ padEx=""; }
+  else if(k==="del"){ padEx=padEx.slice(0,-1); }
+  else if(k==="="){ const v=padEval(padEx); padEx = v ? String(v) : ""; padFresh=true; padShow(); return; }
+  else if(isOp(k)){ if(padEx==="") return; padEx = isOp(padEx.slice(-1)) ? padEx.slice(0,-1)+k : padEx+k; }
+  else {
+    if(padFresh){ padEx=""; }
+    const last=(padEx.match(/[\d.]*$/)||[""])[0];
+    if(k==="." && last.includes(".")) return;
+    if(last.replace(".","").length>=9) return;
+    padEx += (k==="." && last==="") ? "0." : k;
+  }
+  padFresh=false; padShow();
+});
+$("padX").addEventListener("click", closePad);
+// 点表单其他地方或关闭弹窗时收起键盘
+document.addEventListener("pointerdown", e=>{ if(!padEl) return; if(e.target.closest("#pad")||e.target.closest(".num")) return; closePad(); }, true);
 function tagRow(box, list, input){
   $(box).innerHTML = list.map(n=>'<button type="button">'+esc(n)+'</button>').join("");
   const sync=()=>[...$(box).children].forEach(b=>b.classList.toggle("on",b.textContent===$(input).value.trim()));
@@ -621,7 +716,8 @@ function fillItems(sel){
   if(sel) $("sItem").value=sel;
 }
 function sCalc(){
-  const it=data().byId[$("sItem").value], q=Math.max(1,numOf($("sQty"))), p=numOf($("sPrice"));
+  const it=data().byId[$("sItem").value], q=Math.max(1,numOf($("sQty"))), p=Math.max(0,numOf($("sPrice"))-numOf($("sDisc")));
+  $("sDue").textContent=yuan(p);
   if(!it||!p){ $("sCalc").innerHTML=it?'成本 '+yuan(q*it.cost):''; return; }
   const pr=p-q*it.cost; $("sCalc").innerHTML='成本 '+yuan(q*it.cost)+' · 利润 <b class="'+(pr>=0?'pos':'neg')+'">'+sign(pr)+yuan(pr)+'</b>';
 }
@@ -631,7 +727,7 @@ function openSale(id, itemId){
   if(!s && !data().items.some(i=>i.left>0)){ toast("还没有库存，先点「＋ 进货」吧"); return; }
   $("sTitle").textContent = s?"修改销售":"🧧 卖出";
   fillItems(s?s.item:itemId);
-  $("sQty").value=s?s.qty:"1"; $("sPrice").value=s?s.price:""; $("sBuyer").value=s?s.buyer:"";
+  $("sQty").value=s?s.qty:"1"; $("sPrice").value=s?s.list:""; $("sDisc").value=s&&s.disc?s.disc:""; $("sBuyer").value=s?s.buyer:"";
   $("sCh").value=s?s.ch:lsGet("dg-ch","微信"); $("sDate").value=s?s.date:today(); $("sMemo").value=s?s.memo:"";
   setPaid(s?s.paid:true); setShip(s?s.ship:false); $("sTrack").value=s?s.track:""; fillBuyers(); syncCh(); resetDel($("sDel"), !!r); sCalc();
   $("sModal").classList.add("show"); if(!r) setTimeout(()=>$("sPrice").focus(),60);
@@ -643,7 +739,7 @@ $("sForm").addEventListener("submit", e=>{
   const prev = sEdit ? saleOf(sEdit) : null, back = prev && prev.item===it.id ? prev.qty : 0;
   if(qty > it.left+back){ toast("库存只剩 "+(it.left+back)+" 件"); return; }
   const ch=$("sCh").value.trim(); if(ch) lsSet("dg-ch",ch);
-  const doc=mk("sale", sEdit, it.name, $("sDate").value, it.id, {qty, price, buyer:$("sBuyer").value.trim(), ch, paid:sPaid, dep:prev?prev.dep:0, ship:sShip, track:$("sTrack").value.trim(), memo:$("sMemo").value.trim()});
+  const doc=mk("sale", sEdit, it.name, $("sDate").value, it.id, {qty, price, disc:numOf($("sDisc")), buyer:$("sBuyer").value.trim(), ch, paid:sPaid, dep:prev?prev.dep:0, ship:sShip, track:$("sTrack").value.trim(), memo:$("sMemo").value.trim()});
   close("sModal"); save(doc, sEdit?"已修改":(sPaid?"卖出已记录 🧧":"已记录（未收款）"));
 });
 $("sDel").addEventListener("click", ()=>{ if(!sEdit || !armDel($("sDel"))) return; close("sModal"); remove([sEdit.id],"已删除"); });
