@@ -69,3 +69,41 @@ function doPost(e) {
     return out_({ ok: false, error: 'unknown_action' });
   } finally { lock.releaseLock(); }
 }
+
+/* ===== 每日自动备份（只需运行一次 setupBackup） =====
+ * 每天凌晨 3 点（首尔时间）把 records 表复制成一个新的 Google 表格，
+ * 放进 Google 云端硬盘的「王大胆买手 备份」文件夹，保留最近 30 份。
+ */
+const BACKUP_FOLDER = '王大胆买手 备份';
+const BACKUP_KEEP = 30;
+
+function backupDaily() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const src = ss.getSheetByName(SHEET_NAME);
+  if (!src) return;
+  const it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  const folder = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  const name = '王大胆买手 备份 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  if (folder.getFilesByName(name).hasNext()) return;           // 今天已经备份过
+  const data = src.getDataRange().getDisplayValues();
+  const copy = SpreadsheetApp.create(name);
+  const sh = copy.getSheets()[0].setName(SHEET_NAME);
+  if (data.length && data[0].length) {
+    sh.getRange(1, 1, data.length, data[0].length).setNumberFormat('@').setValues(data);
+  }
+  DriveApp.getFileById(copy.getId()).moveTo(folder);
+  // 只保留最近 BACKUP_KEEP 份，旧的放进回收站
+  const files = [];
+  const fi = folder.getFiles();
+  while (fi.hasNext()) files.push(fi.next());
+  files.sort((a, b) => b.getDateCreated() - a.getDateCreated());
+  files.slice(BACKUP_KEEP).forEach(f => f.setTrashed(true));
+}
+
+function setupBackup() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'backupDaily')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('backupDaily').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Seoul').create();
+  backupDaily();   // 立刻做第一份备份
+}

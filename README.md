@@ -18,3 +18,8 @@
 
 ## 表格结构（`records`）
 `id, type(item/sale/cost), title, date, place, note(JSON), createdAt, updatedAt`
+
+## 每日自动备份
+`Code.gs` 末尾的 `backupDaily` / `setupBackup`：在 Apps Script 里选择 `setupBackup` → 运行一次 → 授权。
+之后每天凌晨 3 点（首尔时间）自动把 `records` 复制到云端硬盘「王大胆买手 备份」文件夹，保留最近 30 份。
+不需要重新部署网页应用。
