@@ -215,6 +215,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 .pad-keys .eq{background:var(--green);color:#fff}
 .pad-keys .w2{grid-column:span 2}
 .pad-keys .ok{grid-column:span 5;background:var(--or);color:#fff;font-size:1.1rem;font-weight:800}
+.synctag{border:0;background:#FFF4E5;color:#E8890C;font-weight:800;font-size:.8rem;border-radius:999px;padding:.35rem .7rem;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(10rem + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
@@ -224,6 +225,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 <header class="top"><div class="top-in">
   <div class="brand"><img src="icon-180.png" alt="" class="logo">王大胆买手<small id="demoTag" hidden>演示</small></div>
+  <button class="synctag" id="syncTag" hidden>⏳ 待同步</button>
   <button class="iconbtn" id="menuBtn" aria-label="菜单">⋯</button>
 </div></header>
 <div class="status" id="status"></div>
@@ -416,7 +418,7 @@ function setStatus(m){ $("status").textContent=m||""; }
 /* ===== 状态 ===== */
 const TABS=["stat","cust","todo","stock","sale"];
 const S = { recs:[], cur:null, tab:(t=>TABS.includes(t)?t:(t==="cost"?"stat":"sale"))(lsGet("dg-tab","sale")), q:"", qs:"", sf:"pend", showDone:false };
-let KEY = lsGet("dg-key",""), pending=0, loading=false, lastLoad=0;
+let KEY = lsGet("dg-key",""), loading=false, lastLoad=0;
 
 /* ===== 计算 ===== */
 function itemOf(r){ const j=jp(r.note); const qty=Math.max(1,Number(j.qty)||1);
@@ -542,41 +544,77 @@ document.querySelector(".dock").addEventListener("click", onMainClick);
 
 /* ===== 存储 ===== */
 async function api(method, payload){
-  if(method==="GET"){ const r=await fetch(API_URL+"?key="+encodeURIComponent(KEY)+"&t="+Date.now()); return r.json(); }
-  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},payload))});
-  return r.json();
+  // 网络不好时最多等 20 秒，然后算失败、稍后重试
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(), 20000);
+  try{
+    if(method==="GET"){ const r=await fetch(API_URL+"?key="+encodeURIComponent(KEY)+"&t="+Date.now(),{signal:ctl.signal}); return await r.json(); }
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},payload)),signal:ctl.signal});
+    return await r.json();
+  } finally { clearTimeout(tm); }
 }
 const cache = () => lsSet(DEMO?"dg-demo":"dg-cache", JSON.stringify(S.recs));
+
+/* ===== 待同步队列：先存在手机里，有网时自动上传，不会丢 ===== */
+let OUT = (()=>{ try{ return JSON.parse(lsGet("dg-outbox","[]"))||[]; }catch(e){ return []; } })();
+const saveOut = () => lsSet("dg-outbox", JSON.stringify(OUT));
+function queue(op){
+  // 同一条记录只保留最后一次操作
+  OUT = OUT.filter(o=>(o.record?o.record.id:o.id)!==(op.record?op.record.id:op.id));
+  OUT.push(op); saveOut(); syncBadge();
+}
+function overlay(recs){
+  const m=new Map(recs.map(r=>[r.id,r]));
+  OUT.forEach(o=>{ if(o.op==="save") m.set(o.record.id,o.record); else m.delete(o.id); });
+  return [...m.values()];
+}
+let flushing=false, retryT=null, hadOut=false;
+function syncBadge(){
+  const b=$("syncTag"); if(!b) return;
+  if(DEMO||!OUT.length){ b.hidden=true; return; }
+  b.hidden=false; b.textContent = (flushing?"⏳ 同步中 ":"⏳ 待同步 ")+OUT.length; hadOut=true;
+}
+async function flush(){
+  if(DEMO || flushing || !KEY || !OUT.length) return;
+  flushing=true; syncBadge(); clearTimeout(retryT);
+  try{
+    while(OUT.length){
+      const o=OUT[0];
+      const r = await api("POST", o.op==="save" ? {action:"save",record:o.record} : {action:"delete",id:o.id});
+      if(r && r.ok){ OUT.shift(); saveOut(); syncBadge(); continue; }
+      if(r && r.error==="auth"){ showLogin("密码不对"); break; }
+      throw 0;
+    }
+  }catch(e){ retryT=setTimeout(flush, 15000); }
+  finally{
+    flushing=false; syncBadge();
+    if(!OUT.length && hadOut){ hadOut=false; toast("✅ 已全部同步"); }
+  }
+}
 async function load(silent){
   if(DEMO || loading || !KEY) return;
   loading=true; if(!silent) showLoader(true);
   try{
     const r=await api("GET");
-    if(r && r.ok){ if(pending===0){ S.recs=r.records||[]; cache(); render(); } lastLoad=Date.now(); setStatus(""); }
+    if(r && r.ok){ S.recs=overlay(r.records||[]); cache(); render(); lastLoad=Date.now(); setStatus(""); flush(); }
     else if(r && r.error==="auth") showLogin("密码不对");
     else if(!silent) setStatus("加载失败，请稍后再试");
-  }catch(e){ if(!silent||!lastLoad) setStatus(S.recs.length?"现在离线，显示的是上次保存的数据。":"请检查网络连接"); }
+  }catch(e){ if(!silent||!lastLoad) setStatus(S.recs.length?"现在网络不好，显示的是手机里的数据。新记录会先存在手机里，有网时自动上传。":"请检查网络连接"); }
   finally{ loading=false; if(!silent) showLoader(false); }
 }
 let loaderAt=0;
 function showLoader(on){ const L=$("loader"); if(on){ loaderAt=Date.now(); L.classList.add("show"); } else setTimeout(()=>L.classList.remove("show"), Math.max(0,700-(Date.now()-loaderAt))); }
 async function save(doc, msg){
-  const before=S.recs.slice(), i=S.recs.findIndex(x=>x.id===doc.id);
+  const i=S.recs.findIndex(x=>x.id===doc.id);
   if(i>=0) S.recs[i]=doc; else S.recs.push(doc);
-  render();
-  if(DEMO){ cache(); toast(msg); return true; }
-  pending++;
-  try{ const r=await api("POST",{action:"save",record:doc}); if(!r||!r.ok) throw 0; cache(); toast(msg); return true; }
-  catch(e){ S.recs=before; render(); toast("保存失败，请检查网络"); return false; }
-  finally{ pending--; }
+  cache(); render(); toast(msg);
+  if(DEMO) return true;
+  queue({op:"save", record:doc}); flush();
+  return true;
 }
 async function remove(ids, msg){
-  const before=S.recs.slice(); S.recs=S.recs.filter(x=>!ids.includes(x.id)); render();
-  if(DEMO){ cache(); toast(msg); return; }
-  pending++;
-  try{ for(const id of ids){ const r=await api("POST",{action:"delete",id}); if(!r||!r.ok) throw 0; } cache(); toast(msg); }
-  catch(e){ S.recs=before; render(); toast("删除失败，请检查网络"); load(true); }
-  finally{ pending--; }
+  S.recs=S.recs.filter(x=>!ids.includes(x.id)); cache(); render(); toast(msg);
+  if(DEMO) return;
+  ids.forEach(id=>queue({op:"delete", id})); flush();
 }
 const mk = (type, prev, title, date, place, note) => { const now=Date.now();
   return {id: prev?prev.id:type[0]+newId(), type, title, date: date||today(), place: place||"", note: JSON.stringify(note), createdAt: prev?(prev.createdAt||now):now, updatedAt: now}; };
@@ -910,7 +948,11 @@ $("csvBtn").addEventListener("click", ()=>{
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download="王大胆买手-"+today()+".csv"; a.click();
   close("menuModal");
 });
-$("logoutBtn").addEventListener("click", ()=>{ KEY=""; lsSet("dg-key",""); lsSet("dg-cache","[]"); S.recs=[]; close("menuModal"); render(); showLogin(""); });
+$("logoutBtn").addEventListener("click", ()=>{
+  const b=$("logoutBtn");
+  if(OUT.length && !b.classList.contains("arm")){ b.classList.add("arm"); b.textContent="⚠️ 还有 "+OUT.length+" 条没上传，退出会丢失！再按一次退出"; flush(); return; }
+  b.classList.remove("arm"); b.textContent="退出登录";
+  KEY=""; OUT=[]; saveOut(); lsSet("dg-key",""); lsSet("dg-cache","[]"); S.recs=[]; close("menuModal"); render(); syncBadge(); showLogin(""); });
 
 /* ===== 登录 ===== */
 function showLogin(err){ $("loginErr").textContent=err||""; $("login").classList.add("show"); setTimeout(()=>$("iKey").focus(),60); }
@@ -918,7 +960,7 @@ $("loginForm").addEventListener("submit", async e=>{
   e.preventDefault(); const k=$("iKey").value.trim(); if(!k) return;
   KEY=k; $("loginErr").textContent="正在连接…"; showLoader(true);
   try{ const r=await api("GET");
-    if(r && r.ok){ lsSet("dg-key",k); S.recs=r.records||[]; cache(); $("login").classList.remove("show"); render(); lastLoad=Date.now(); }
+    if(r && r.ok){ lsSet("dg-key",k); S.recs=overlay(r.records||[]); cache(); $("login").classList.remove("show"); render(); lastLoad=Date.now(); flush(); }
     else { KEY=""; $("loginErr").textContent = r&&r.error==="auth" ? "密码不对" : "服务器出错了"; }
   }catch(err){ KEY=""; $("loginErr").textContent="连接失败，请检查网络"; }
   finally{ showLoader(false); }
@@ -948,8 +990,11 @@ if(DEMO){
   try{ S.recs=JSON.parse(lsGet("dg-cache","[]"))||[]; }catch(e){ S.recs=[]; }
   render();
   if(!KEY) showLogin(""); else { if(!S.recs.length) setStatus("正在加载…"); load(false); }
-  setInterval(()=>{ if(document.visibilityState==="visible" && KEY && pending===0) load(true); }, 30000);
-  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && KEY && Date.now()-lastLoad>5000) load(true); });
+  setInterval(()=>{ if(document.visibilityState==="visible" && KEY && !flushing) { if(OUT.length) flush(); else load(true); } }, 30000);
+  window.addEventListener("online", ()=>{ flush(); });
+  $("syncTag").addEventListener("click", ()=>{ toast(OUT.length+" 条记录还在手机里，正在上传…"); flush(); });
+  syncBadge();
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && KEY){ flush(); if(Date.now()-lastLoad>5000) load(true); } });
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
