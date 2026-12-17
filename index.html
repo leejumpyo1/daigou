@@ -216,6 +216,13 @@ details.done-list summary::-webkit-details-marker{display:none}
 .pad-keys .w2{grid-column:span 2}
 .pad-keys .ok{grid-column:span 5;background:var(--or);color:#fff;font-size:1.1rem;font-weight:800}
 .synctag{border:0;background:#FFF4E5;color:#E8890C;font-weight:800;font-size:.8rem;border-radius:999px;padding:.35rem .7rem;white-space:nowrap}
+.todaybar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(135deg,#FF8A3D,#FF6F0F);color:#fff;border-radius:var(--r);padding:.8rem .5rem;box-shadow:0 4px 14px rgba(255,111,15,.25)}
+.todaybar div{text-align:center;min-width:0}
+.todaybar div+div{border-left:1px solid rgba(255,255,255,.3)}
+.todaybar span{display:block;font-size:.75rem;opacity:.9;font-weight:700}
+.todaybar b{display:block;font-size:1.25rem;font-weight:800;white-space:nowrap;margin-top:.1rem}
+.todayline{margin-top:.6rem;text-align:center;font-size:.88rem;color:var(--sub)}
+.todayline b{color:var(--ink)} .todayline b.pos{color:var(--green)} .todayline b.neg{color:var(--red)}
 .toast{position:fixed;left:50%;bottom:calc(10rem + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#191F28;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (min-width:600px){ .back{align-items:center} .modal{border-radius:24px} }
@@ -452,6 +459,8 @@ function render(){
   const {items, sales, costs} = data(), t=today(), tab=S.tab;
   const stock=items.filter(i=>i.left>0), stockN=stock.reduce((a,i)=>a+i.left,0), stockV=stock.reduce((a,i)=>a+i.left*i.cost,0);
   const unpaid=sales.filter(s=>!s.paid), unpaidV=unpaid.reduce((a,s)=>a+owed(s),0), unship=sales.filter(s=>!s.ship);
+  const tS=sales.filter(x=>x.date===t), tRev=tS.reduce((a,x)=>a+x.price,0), tPro=tS.reduce((a,x)=>a+x.profit,0);
+  const todayBar = '<div class="todaybar"><div><span>今天销售额</span><b>'+yuan(tRev)+'</b></div><div><span>今天利润</span><b>'+sign(tPro)+yuan(tPro)+'</b></div><div><span>今天卖出</span><b>'+tS.reduce((a,x)=>a+x.qty,0)+'件</b></div></div>';
   const toBuy=todos().filter(x=>!x.done).length, byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
   const strip = '<div class="strip">'+
     (unpaid.length?'<button class="pill warn" data-sf="unpaid">💸 未收 <b>'+yuan(unpaidV)+'</b></button>':'')+
@@ -466,7 +475,7 @@ function render(){
     const list = base.filter(s=>!q || (s.name+" "+s.buyer+" "+s.track).toLowerCase().includes(q)).sort(byDate);
     const sum = list.reduce((a,s)=>a+s.price,0), pro=list.reduce((a,s)=>a+s.profit,0);
     const F=[["pend","待处理"],["unpaid","💸 未收"],["unship","🚚 未发"],["month","本月"],["all","全部"]];
-    h += strip+'<section class="card"><div class="h">🧧 销售 <small>'+list.length+'笔 · '+yuan(sum)+' · 利润 '+yuan(pro)+'</small></div>'+
+    h += todayBar+strip+'<section class="card"><div class="h">🧧 销售 <small>'+list.length+'笔 · '+yuan(sum)+' · 利润 '+yuan(pro)+'</small></div>'+
       '<input class="search" id="qs" placeholder="🔍 搜索买家、商品" value="'+esc(S.qs)+'">'+
       '<div class="filters">'+F.map(([k,n])=>'<button class="chip'+(sf===k?' on':'')+'" data-sf="'+k+'">'+n+'</button>').join("")+'</div>'+
       (list.length ? list.map(saleRow).join("") : '<div class="empty"><b>🧧</b>'+(q?'没有找到':sf==="pend"?'没有要处理的，太好了！':'还没有销售记录')+'</div>')+
@@ -501,6 +510,7 @@ function render(){
         '<div class="s-buy"><span>进货</span><b>'+yshort(buyY)+'</b><small>'+buyN+'件</small></div>'+
       '</div>'+
       (cost ? '<div class="formula">毛利 <b>'+yuan(gross)+'</b> − 费用 <b>'+yuan(cost)+'</b> = 净利润 <b class="'+(net<0?'neg':'pos')+'">'+yuan(net)+'</b></div>' : '')+
+      (from<=t&&t<=to ? '<div class="todayline">今天 · 销售额 <b>'+yuan(tRev)+'</b> · 利润 <b class="'+(tPro<0?'neg':'pos')+'">'+sign(tPro)+yuan(tPro)+'</b></div>' : '')+
       '<div class="stockline"><span class="pill">📦 库存 <b>'+stockN+'件</b> · 成本 <b>'+yshort(stockV)+'</b></span></div>'+
     '</section>'+
     '<section class="card"><div class="h">✈️ 行程 <small>每趟赚多少</small></div><div id="slot"></div></section>'+
